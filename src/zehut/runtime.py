@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from . import scenario
 from .audit import AuditLog
 from .authz import PolicyEngine, PolicyInfo
 from .config import Settings
@@ -92,6 +93,7 @@ class Runtime:
         self.bus = EventBus()
         self.engine = PolicyEngine(self.bundle.schema)
         self.sandbox = SandboxManager(settings.targets_dir)
+        self._sync_profiles(self.bundle)
         self.started_at = utcnow()
         self.last_reset: datetime | None = None
         self._reset_lock = threading.Lock()
@@ -141,11 +143,13 @@ class Runtime:
             self.bundle = bundle
             self.org = OrgConfig.from_bundle(bundle)
             self.sandbox.close_all()
+            self._sync_profiles(bundle)
             with self.db.scope() as db:
                 stats = apply(db, bundle, self.cipher, self.demo_password)
             self.reload_policies()
             with self.db.scope() as db:
                 self.sandbox.prepare(list(db.scalars(select(PamTarget))), rebuild=True)
+                in_progress = scenario.apply(self, db, bundle.scenario)
                 self.record(
                     db,
                     actor=actor,
@@ -153,11 +157,21 @@ class Runtime:
                     category="sistema",
                     message=f"Dados padrão carregados de docker/ ({reason})",
                     severity="aviso",
-                    details={"motivo": reason, "impressao_seed": bundle.fingerprint, **stats},
+                    details={
+                        "motivo": reason,
+                        "impressao_seed": bundle.fingerprint,
+                        **stats,
+                        "cenario": in_progress,
+                    },
                 )
             self.last_reset = utcnow()
-            log.info("seed aplicado: %s", stats)
+            log.info("seed aplicado: %s; cenario: %s", stats, in_progress)
             return stats
+
+    def _sync_profiles(self, bundle: SeedBundle) -> None:
+        self.sandbox.profiles = {
+            str(t["id"]): str(t.get("perfil") or "pagamentos") for t in bundle.pam.get("alvos") or []
+        }
 
     def reload_policies(self) -> list[PolicyInfo]:
         with self.db.scope() as db:

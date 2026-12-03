@@ -76,11 +76,17 @@ def test_dashboard_and_directory_scope(login: Any) -> None:
     carla = login("carla.mendes")
     team = carla.get("/api/identities").json()
     assert team["escopo"] == "minha equipe"
-    assert {i["id"] for i in team["identidades"]} == {"carla.mendes", "bruno.costa", "otavio.barros"}
+    assert {i["id"] for i in team["identidades"]} == {
+        "carla.mendes",
+        "bruno.costa",
+        "otavio.barros",
+        "camila.rangel",
+        "henrique.batista",
+    }
     assert carla.get("/api/identities/ana.ribeiro").status_code == 404
     elisa = login("elisa.rocha")
     everyone = elisa.get("/api/identities").json()
-    assert everyone["escopo"] == "todos" and len(everyone["identidades"]) == 27
+    assert everyone["escopo"] == "todos" and len(everyone["identidades"]) == 55
     detail = elisa.get("/api/identities/ana.ribeiro").json()
     pagamentos = next(a for a in detail["aplicacoes"] if a["aplicacao"] == "pagamentos")
     assert pagamentos["tem_direito"] is True and pagamentos["permitido"] is False

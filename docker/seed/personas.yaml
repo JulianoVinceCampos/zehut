@@ -41,3 +41,15 @@ personas:
   - usuario: gustavo.nunes
     roteiro: Prestador de serviço. Pede elevação em homologação (aprovada sozinha pela política) e veja a guarda de horário em produção.
     totp_demo: YKMYX24L2RCPDVDHVTT4AO6GWCKBVICE
+
+  - usuario: helena.campos
+    roteiro: Diretora Financeira e dona do ERP. Decida o pedido da Júlia para aprovar pagamentos, que cria conflito de SoD e depois ainda passa pela Segurança, e revise na campanha aberta os acessos do Igor e do Rodrigo, os dois com conflito.
+    totp_demo: DTJ2M2WF3M4BAGHAU7W3Z24V6IDMWNMB
+
+  - usuario: paula.souza
+    roteiro: Gerente de Desenvolvimento e dona do GitHub e do Jira. Aprove os pedidos da equipe e revise o administrador da organização que o Mateus e a Camila acumulam com produção.
+    totp_demo: 4EYGUVTW4GJ36P4AAEXJQNPSZMXU3442
+
+  - usuario: larissa.dias
+    roteiro: Gerente de Pessoas e dona da Folha. Decida a elevação que o Kleber pediu ao banco da folha e revise na campanha aberta o direito dele de alterar salários.
+    totp_demo: 4BBQOJXYIK47KNHAF7IOUBZZPQNTZKQA

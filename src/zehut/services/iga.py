@@ -750,6 +750,7 @@ def create_campaign(
     only_identity: str | None = None,
     reviewer_override: str | None = None,
     actor: str | None = None,
+    record: bool = True,
 ) -> Campaign:
     if guard is not None and p is not None:
         guard.require(db, p, "gerenciar_campanhas")
@@ -817,6 +818,8 @@ def create_campaign(
     if count == 0:
         db.rollback()
         raise ServiceError("nenhum acesso no escopo escolhido")
+    if not record:
+        return campaign
     rt.record(
         db,
         actor=actor,

@@ -10,8 +10,9 @@
 papeis:
   - id: colaborador
     nome: Colaborador
-    descricao: Base de todo colaborador ativo. Vê o painel e o catálogo e pode pedir acesso.
+    descricao: Base de todo colaborador ativo. Vê o painel e o catálogo, pode pedir acesso e abre chamados no Jira.
     tipo: negocio
+    direitos: [jira:usuario]
     nascimento: { todos: true }
 
   - id: gestor
@@ -36,10 +37,31 @@ papeis:
 
   - id: sre
     nome: SRE
-    descricao: Leitura da conta de produção e acesso ao código.
+    descricao: Leitura da conta de produção, do cluster e acesso ao código.
     tipo: tecnico
-    direitos: [github:membro, aws-producao:leitura]
+    direitos: [github:membro, aws-producao:leitura, kubernetes-prod:leitura]
     nascimento: { departamentos: [sre] }
+
+  - id: analista-dados
+    nome: Analista de dados
+    descricao: Painéis do Data Warehouse, sem dados pessoais.
+    tipo: negocio
+    direitos: [data-warehouse:consultar-paineis]
+    nascimento: { departamentos: [dados] }
+
+  - id: analista-fraudes
+    nome: Analista de fraudes
+    descricao: Trata os alertas do motor antifraude e libera transações retidas.
+    tipo: negocio
+    direitos: [antifraude:consultar-alertas, antifraude:liberar-transacao]
+    nascimento: { departamentos: [fraudes] }
+
+  - id: juridico
+    nome: Jurídico
+    descricao: Consulta e redige contratos.
+    tipo: negocio
+    direitos: [contratos:consultar, contratos:editar]
+    nascimento: { departamentos: [juridico] }
 
   - id: analista-financeiro
     nome: Analista financeiro
@@ -94,4 +116,25 @@ papeis:
     descricao: Consulta transações e faz estornos.
     tipo: negocio
     direitos: [pagamentos:consultar-transacoes, pagamentos:estornar-transacao]
+    solicitavel: true
+
+  - id: operador-k8s
+    nome: Operador Kubernetes
+    descricao: Publica versões no cluster de produção.
+    tipo: tecnico
+    direitos: [kubernetes-prod:deploy]
+    solicitavel: true
+
+  - id: cientista-dados
+    nome: Cientista de dados
+    descricao: Painéis e dados pessoais no Data Warehouse, para modelos de crédito e fraude.
+    tipo: negocio
+    direitos: [data-warehouse:consultar-paineis, data-warehouse:consultar-dados-pessoais]
+    solicitavel: true
+
+  - id: leitura-antifraude
+    nome: Leitura do antifraude
+    descricao: Consulta os alertas do motor antifraude, sem liberar nada.
+    tipo: negocio
+    direitos: [antifraude:consultar-alertas]
     solicitavel: true

@@ -48,6 +48,7 @@ from .models import (
     utcnow,
 )
 from .security import Cipher, generate_password, hash_password
+from .services.sandbox import SHELL_PROFILES, SQL_PROFILES
 
 STATUSES = {"ativo", "afastado", "desligado"}
 EMPLOYMENTS = {"empregado", "prestador"}
@@ -78,6 +79,7 @@ class SeedBundle:
     personas: dict[str, Any]
     policies: list[tuple[str, str]]
     schema: str
+    scenario: dict[str, Any] = field(default_factory=dict)
     fingerprint: str = ""
     entitlement_ids: set[str] = field(default_factory=set)
 
@@ -298,10 +300,16 @@ def read_bundle(config_dir: Path) -> SeedBundle:
 
     targets = _as_list(pam_doc, "alvos", "pam.yaml", errors)
     secret_ids: set[str] = set()
+    target_ids: set[str] = set()
     for target in targets:
         where = f"pam.yaml [{target.get('id')}]"
+        target_ids.add(str(target.get("id")))
         if target.get("tipo") not in TARGET_KINDS:
             errors.append(f"{where}: tipo precisa ser sql ou shell")
+        profiles = SQL_PROFILES if target.get("tipo") == "sql" else SHELL_PROFILES
+        target.setdefault("perfil", "pagamentos")
+        if target["perfil"] not in profiles:
+            errors.append(f"{where}: perfil precisa ser um de {list(profiles)}")
         if target.get("ambiente") not in ENVIRONMENTS:
             errors.append(f"{where}: ambiente invalido")
         if target.get("dono") not in ident_ids:
@@ -336,6 +344,12 @@ def read_bundle(config_dir: Path) -> SeedBundle:
         except (binascii.Error, ValueError):
             errors.append(f"personas.yaml: totp_demo de '{user}' nao e base32 valido")
 
+    scenario: dict[str, Any] = {}
+    if (seed / "cenario.yaml").is_file():
+        scenario = _load_yaml(seed / "cenario.yaml", errors)
+        roles_by_id = {str(r.get("id")): r for r in roles}
+        _check_scenario(scenario, ident_ids, status_by_id, roles_by_id, ent_ids, target_ids, dept_ids, errors)
+
     if errors:
         raise SeedError(errors)
 
@@ -358,9 +372,95 @@ def read_bundle(config_dir: Path) -> SeedBundle:
         personas=personas,
         policies=policies,
         schema=schema,
+        scenario=scenario,
         fingerprint=digest.hexdigest()[:16],
         entitlement_ids=ent_ids,
     )
+
+
+_AGO = re.compile(r"^(\d{1,4})(m|h|d)$")
+REQUEST_STATES = {"pendente", "aprovado", "negado"}
+ELEVATION_STATES = {"pendente", "expirada", "revogada", "break-glass"}
+CAMPAIGN_STATES = {"aberta", "encerrada"}
+
+
+def parse_ago(value: Any) -> timedelta | None:
+    """'30m', '5h', '2d' viram um intervalo; qualquer outra coisa, None."""
+    match = _AGO.match(str(value or "").strip())
+    if not match:
+        return None
+    amount, unit = int(match.group(1)), match.group(2)
+    return (
+        timedelta(minutes=amount) if unit == "m" else timedelta(hours=amount if unit == "h" else amount * 24)
+    )
+
+
+def _check_scenario(
+    doc: dict[str, Any],
+    ident_ids: set[str],
+    status_by_id: dict[str, Any],
+    roles: dict[str, dict[str, Any]],
+    ent_ids: set[str],
+    target_ids: set[str],
+    dept_ids: set[str],
+    errors: list[str],
+) -> None:
+    for item in doc.get("pedidos") or []:
+        who = item.get("beneficiario")
+        where = f"cenario.yaml [pedido de {who}]"
+        if status_by_id.get(who) != "ativo":
+            errors.append(f"{where}: beneficiario precisa existir e estar ativo")
+        if bool(item.get("papel")) == bool(item.get("direito")):
+            errors.append(f"{where}: informe papel ou direito (um dos dois)")
+        if item.get("papel") and not (roles.get(item["papel"]) or {}).get("solicitavel"):
+            errors.append(f"{where}: papel '{item['papel']}' nao existe ou nao esta no catalogo")
+        if item.get("direito") and (
+            item["direito"] not in ent_ids or item["direito"].startswith("console-zehut:")
+        ):
+            errors.append(f"{where}: direito '{item['direito']}' nao existe ou nao esta no catalogo")
+        if item.setdefault("situacao", "pendente") not in REQUEST_STATES:
+            errors.append(f"{where}: situacao precisa ser uma de {sorted(REQUEST_STATES)}")
+        if item.get("duracao_dias") not in (None, 7, 30, 90):
+            errors.append(f"{where}: duracao_dias precisa ser 7, 30 ou 90 (ou ficar de fora)")
+        if len(str(item.get("justificativa") or "")) < 10:
+            errors.append(f"{where}: justificativa precisa de pelo menos 10 caracteres")
+        if parse_ago(item.get("ha")) is None:
+            errors.append(f"{where}: ha precisa ser como 30m, 5h ou 2d")
+    for item in doc.get("elevacoes") or []:
+        who = item.get("pessoa")
+        where = f"cenario.yaml [elevacao de {who} em {item.get('alvo')}]"
+        if status_by_id.get(who) != "ativo":
+            errors.append(f"{where}: pessoa precisa existir e estar ativa")
+        if item.get("alvo") not in target_ids:
+            errors.append(f"{where}: alvo nao existe em pam.yaml")
+        if item.setdefault("situacao", "pendente") not in ELEVATION_STATES:
+            errors.append(f"{where}: situacao precisa ser uma de {sorted(ELEVATION_STATES)}")
+        if item["situacao"] != "break-glass" and item.get("nivel") not in ("leitura", "admin"):
+            errors.append(f"{where}: nivel precisa ser leitura ou admin")
+        if item.get("encerrada_por") and item["encerrada_por"] not in ident_ids:
+            errors.append(f"{where}: encerrada_por nao existe")
+        if not isinstance(item.get("sessao") or [], list):
+            errors.append(f"{where}: sessao precisa ser uma lista de comandos")
+        if item["situacao"] == "pendente" and item.get("sessao"):
+            errors.append(f"{where}: elevacao pendente nao tem sessao")
+        if len(str(item.get("justificativa") or "")) < 10:
+            errors.append(f"{where}: justificativa precisa de pelo menos 10 caracteres")
+        if parse_ago(item.get("ha")) is None:
+            errors.append(f"{where}: ha precisa ser como 30m, 5h ou 2d")
+    for item in doc.get("campanhas") or []:
+        where = f"cenario.yaml [campanha {item.get('nome')}]"
+        if item.get("escopo") not in ("privilegiados", "departamento", "todos"):
+            errors.append(f"{where}: escopo precisa ser privilegiados, departamento ou todos")
+        if item.get("escopo") == "departamento" and item.get("valor") not in dept_ids:
+            errors.append(f"{where}: departamento '{item.get('valor')}' nao existe")
+        if item.get("criada_por") not in ident_ids:
+            errors.append(f"{where}: criada_por nao existe")
+        if item.get("delegar_para") and status_by_id.get(item["delegar_para"]) != "ativo":
+            errors.append(f"{where}: delegar_para precisa existir e estar ativo")
+        if item.setdefault("situacao", "aberta") not in CAMPAIGN_STATES:
+            errors.append(f"{where}: situacao precisa ser aberta ou encerrada")
+        if parse_ago(item.get("ha")) is None:
+            errors.append(f"{where}: ha precisa ser como 30m, 5h ou 2d")
 
 
 # Tabelas apagadas numa restauracao. A trilha de auditoria fica: restaurar a

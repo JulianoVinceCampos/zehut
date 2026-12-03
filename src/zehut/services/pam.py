@@ -297,6 +297,7 @@ def break_glass(
         minutes=BREAK_GLASS_MINUTES,
         justification=justification[:1000],
         break_glass=True,
+        approver_id=_not_self(db, target.owner_id, p.id),  # quem faz a revisao posterior
     )
     db.add(el)
     db.flush()

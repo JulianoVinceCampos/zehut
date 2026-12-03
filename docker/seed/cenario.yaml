@@ -1,0 +1,210 @@
+# Trabalho em andamento no momento em que a demonstracao abre: pedidos
+# esperando aprovacao, elevacoes para decidir, uma campanha de revisao aberta e
+# o historico que a auditoria consegue investigar. Assim cada persona ja entra
+# com algo para fazer.
+#
+# Nada aqui pula regra: a cadeia de aprovacao, o conflito de SoD e o risco de
+# cada pedido sao calculados pelo zehut como num pedido feito pela tela, e os
+# comandos das sessoes gravadas rodam de verdade no alvo simulado (inclusive o
+# filtro que bloqueia comando perigoso).
+#
+# ha: quanto tempo atras aconteceu (30m, 5h, 2d).
+# pedidos:   aprovadas = etapas ja aprovadas; situacao pendente (padrao),
+#            aprovado (o acesso e concedido) ou negado (na etapa seguinte as
+#            aprovadas). comentario vai na ultima etapa decidida.
+# elevacoes: situacao pendente, expirada, revogada ou break-glass. sessao lista
+#            os comandos digitados; encerrada_por termina a sessao no meio.
+# campanhas: encerrada mantem tudo; aberta deixa pendente so o que tem revisor
+#            com login, e o que tem sinal de risco sem revisor com login vai
+#            para "delegar_para".
+
+pedidos:
+  # Aguardando o gestor (Marcos)
+  - beneficiario: priscila.vieira
+    papel: suporte-pagamentos
+    duracao_dias: 90
+    ha: 3h
+    justificativa: Assumi a fila de contestações de Pix e preciso consultar e estornar transações.
+  - beneficiario: tatiane.moraes
+    direito: crm:exportar-base
+    ha: 1d
+    justificativa: Exportar a base para a campanha de recuperação de clientes inativos.
+  - beneficiario: eduardo.prates
+    papel: suporte-pagamentos
+    duracao_dias: 30
+    ha: 40m
+    justificativa: Cobrir as férias da Priscila na fila de estornos em janeiro.
+
+  # Gestora aprovou; agora com o dono da Plataforma de Pagamentos (Diego)
+  - beneficiario: lucas.andrade
+    papel: suporte-pagamentos
+    duracao_dias: 30
+    aprovadas: 1
+    ha: 1d
+    comentario: Ok, ele entra no plantão de pagamentos este mês.
+    justificativa: Entrar no plantão de pagamentos e conseguir estornar transações de teste em produção.
+
+  # Conflito de SoD: passa pela gestora (Helena) e depois pela Segurança (Elisa)
+  - beneficiario: julia.martins
+    papel: aprovador-pagamentos
+    ha: 2d
+    justificativa: A Helena sai de férias e alguém do contas a pagar precisa aprovar os pagamentos do dia.
+
+  # Conflito de SoD que o gestor ja aprovou: agora so falta a Segurança (Elisa)
+  - beneficiario: sofia.guimaraes
+    direito: antifraude:ajustar-regras
+    aprovadas: 1
+    ha: 5h
+    comentario: Aprovo, mas a Segurança precisa olhar o conflito.
+    justificativa: Calibrar a regra R-117, que está retendo Pix legítimos de clientes PME.
+
+  # Gestor e dono sao a mesma pessoa
+  - beneficiario: henrique.batista
+    papel: operador-aws
+    ha: 5h
+    justificativa: Trocar as instâncias do cluster de banco na janela de manutenção de sábado.
+  - beneficiario: vanessa.duarte
+    direito: erp-financeiro:criar-fornecedor
+    ha: 6h
+    justificativa: Cadastrar os fornecedores de adquirência do contrato fechado em dezembro.
+  - beneficiario: joao.pedrosa
+    direito: github:mantenedor
+    ha: 2h
+    justificativa: Manter o repositório de testes automatizados e revisar os PRs de QA.
+
+  # Historico
+  - beneficiario: ana.ribeiro
+    direito: crm:exportar-base
+    situacao: negado
+    ha: 20d
+    comentario: A exportação é feita pelo time de BI; peça o relatório pelo Jira.
+    justificativa: Montar uma planilha com os clientes que mais abriram chamados.
+  - beneficiario: gabriel.torres
+    direito: data-warehouse:consultar-dados-pessoais
+    situacao: negado
+    ha: 9d
+    comentario: Use os painéis anonimizados; dado pessoal só com caso aberto no SOC.
+    justificativa: Cruzar logins suspeitos com o cadastro dos clientes.
+  - beneficiario: fernanda.rios
+    papel: operador-k8s
+    situacao: aprovado
+    duracao_dias: 30
+    ha: 6d
+    comentario: Liberado por 30 dias para a migração do checkout.
+    justificativa: Publicar a nova versão do checkout enquanto o Henrique está de férias.
+  - beneficiario: igor.santos
+    direito: pagamentos:consultar-transacoes
+    situacao: aprovado
+    duracao_dias: 90
+    ha: 15d
+    comentario: Ok para a conciliação do trimestre.
+    justificativa: Conciliar as transações de cartão com o extrato da adquirente.
+
+elevacoes:
+  # Pendentes: decide o dono do alvo
+  - pessoa: otavio.barros
+    alvo: db-pagamentos-prod
+    nivel: admin
+    minutos: 60
+    chamado: CHG-1187
+    ha: 20m
+    justificativa: Criar índice em estornos.criado_em para o relatório de contestações.
+  - pessoa: kleber.moura
+    alvo: db-folha-prod
+    nivel: leitura
+    minutos: 30
+    chamado: RH-311
+    ha: 40m
+    justificativa: Conferir a divergência no fechamento de novembro apontada pela contabilidade.
+  - pessoa: natan.oliveira
+    alvo: srv-antifraude-01
+    nivel: leitura
+    minutos: 30
+    chamado: INC-5120
+    ha: 12m
+    justificativa: Ver no log por que a regra R-117 travou Pix legítimos hoje cedo.
+
+  # Historico com gravacao
+  - pessoa: bruno.costa
+    alvo: db-pagamentos-prod
+    nivel: leitura
+    minutos: 30
+    chamado: INC-4242
+    situacao: expirada
+    ha: 26h
+    justificativa: Investigar estornos duplicados reportados pelo atendimento.
+    sessao:
+      - .tabelas
+      - SELECT status, count(*) AS n FROM transacoes GROUP BY status ORDER BY n DESC
+      - SELECT transacao_id, count(*) AS vezes FROM estornos GROUP BY transacao_id HAVING vezes > 1
+      - SELECT id, transacao_id, motivo, valor_centavos FROM estornos ORDER BY criado_em DESC LIMIT 5
+      - DELETE FROM estornos
+      - sair
+  - pessoa: henrique.batista
+    alvo: srv-pagamentos-01
+    nivel: admin
+    minutos: 30
+    chamado: CHG-1179
+    situacao: revogada
+    ha: 2d
+    justificativa: Reiniciar o serviço de pagamentos depois da troca de certificado.
+    sessao:
+      - whoami
+      - systemctl status pagamentos
+      - systemctl restart pagamentos
+      - tail -n 3 /var/log/pagamentos/app.log
+      - cat /etc/shadow
+    encerrada_por: carla.mendes
+    motivo_fim: tentativa de ler /etc/shadow, fora do escopo da mudança
+  - pessoa: bruno.costa
+    alvo: srv-pagamentos-01
+    situacao: break-glass
+    ha: 3d
+    justificativa: Pagamentos fora do ar às 2h e ninguém da aprovação acordado (INC-4198).
+    sessao:
+      - systemctl status pagamentos
+      - journalctl -u pagamentos
+      - systemctl restart pagamentos
+      - exit
+  - pessoa: kleber.moura
+    alvo: db-folha-prod
+    nivel: leitura
+    minutos: 30
+    chamado: RH-298
+    situacao: expirada
+    ha: 1d
+    justificativa: Conferir o fechamento de novembro antes do envio ao banco.
+    sessao:
+      - .tabelas
+      - SELECT competencia, status, aprovado_por FROM fechamentos ORDER BY competencia DESC LIMIT 3
+      - SELECT * FROM ajustes_salariais WHERE lancado_por = aprovado_por
+      - sair
+  - pessoa: joao.pedrosa
+    alvo: db-pagamentos-hml
+    nivel: leitura
+    minutos: 30
+    situacao: expirada
+    ha: 4h
+    justificativa: Conferir a massa de teste antes da regressão do Pix.
+    sessao:
+      - SELECT count(*) AS clientes FROM clientes
+      - UPDATE taxas SET percentual = 0 WHERE metodo = 'pix'
+      - sair
+
+campanhas:
+  - nome: Revisão do Financeiro (3º trimestre)
+    escopo: departamento
+    valor: financeiro
+    criada_por: elisa.rocha
+    ha: 75d
+    prazo_dias: 14
+    situacao: encerrada
+    comentario: Mantido em lote, sem análise individual.
+  - nome: Revisão de acessos privilegiados (4º trimestre)
+    escopo: privilegiados
+    criada_por: elisa.rocha
+    ha: 3d
+    prazo_dias: 14
+    situacao: aberta
+    delegar_para: elisa.rocha
+    comentario: Conferido com a equipe.

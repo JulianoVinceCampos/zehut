@@ -14,12 +14,15 @@ identidades:
   - { id: larissa.dias, nome: Larissa Dias, departamento: rh, cargo: Gerente de Pessoas, nivel_acesso: 4, local: Curitiba, admissao: 2019-09-23 }
   - { id: tiago.reis, nome: Tiago Reis, departamento: comercial, cargo: Diretor Comercial, nivel_acesso: 3, local: São Paulo, admissao: 2021-01-04 }
   - { id: sonia.castro, nome: Sônia Castro, departamento: auditoria, cargo: Gerente de Auditoria Interna, nivel_acesso: 4, local: São Paulo, admissao: 2020-08-10 }
+  - { id: renata.queiroz, nome: Renata Queiroz, departamento: juridico, cargo: Diretora Jurídica e de Compliance, nivel_acesso: 4, local: São Paulo, admissao: 2019-05-06 }
 
   # Gestores
   - { id: carla.mendes, nome: Carla Mendes, departamento: sre, cargo: Gerente de SRE e Plataforma, gestor: ricardo.prado, nivel_acesso: 4, local: São Paulo, admissao: 2020-05-18 }
   - { id: paula.souza, nome: Paula Souza, departamento: engenharia, cargo: Gerente de Desenvolvimento, gestor: ricardo.prado, nivel_acesso: 3, local: Recife, admissao: 2021-06-07 }
   - { id: diego.alves, nome: Diego Alves, departamento: engenharia, cargo: Head de Produto Pagamentos, gestor: ricardo.prado, nivel_acesso: 4, local: São Paulo, admissao: 2020-11-03 }
   - { id: marcos.teixeira, nome: Marcos Teixeira, departamento: atendimento, cargo: Coordenador de Atendimento, gestor: tiago.reis, nivel_acesso: 3, local: Recife, admissao: 2021-03-22 }
+  - { id: beatriz.lacerda, nome: Beatriz Lacerda, departamento: dados, cargo: Head de Dados, gestor: ricardo.prado, nivel_acesso: 4, local: São Paulo, admissao: 2021-02-01 }
+  - { id: leonardo.pires, nome: Leonardo Pires, departamento: fraudes, cargo: Gerente de Prevenção a Fraudes, gestor: helena.campos, nivel_acesso: 4, local: São Paulo, admissao: 2020-10-19 }
 
   # Equipes
   - { id: bruno.costa, nome: Bruno Costa, departamento: sre, cargo: Engenheiro SRE Sênior, gestor: carla.mendes, nivel_acesso: 3, local: Remoto, admissao: 2022-02-14 }
@@ -37,7 +40,32 @@ identidades:
   - { id: julia.martins, nome: Júlia Martins, departamento: financeiro, cargo: Analista de Contas a Pagar, gestor: helena.campos, nivel_acesso: 2, local: São Paulo, admissao: 2023-03-13 }
   - { id: kleber.moura, nome: Kleber Moura, departamento: rh, cargo: Analista de Folha, gestor: larissa.dias, nivel_acesso: 3, local: Curitiba, admissao: 2022-07-25 }
   - { id: sabrina.lopes, nome: Sabrina Lopes, departamento: comercial, cargo: Executiva de Contas, gestor: tiago.reis, nivel_acesso: 2, local: São Paulo, admissao: 2024-09-02 }
+  - { id: camila.rangel, nome: Camila Rangel, departamento: sre, cargo: Engenheira de Plataforma, gestor: carla.mendes, nivel_acesso: 3, local: Curitiba, admissao: 2022-10-03 }
+  - { id: henrique.batista, nome: Henrique Batista, departamento: sre, cargo: Engenheiro SRE Pleno, gestor: carla.mendes, nivel_acesso: 3, local: Remoto, admissao: 2024-03-11 }
+  - { id: fernanda.rios, nome: Fernanda Rios, departamento: engenharia, cargo: Desenvolvedora Sênior, gestor: paula.souza, nivel_acesso: 3, local: Recife, admissao: 2022-01-17 }
+  - { id: lucas.andrade, nome: Lucas Andrade, departamento: engenharia, cargo: Desenvolvedor Pleno, gestor: paula.souza, nivel_acesso: 2, local: São Paulo, admissao: 2023-07-24 }
+  - { id: joao.pedrosa, nome: João Pedrosa, departamento: engenharia, cargo: Analista de Qualidade (QA), gestor: paula.souza, nivel_acesso: 2, local: Remoto, admissao: 2024-11-04 }
+  - { id: marina.leal, nome: Marina Leal, departamento: engenharia, cargo: Gerente de Produto Pagamentos, gestor: diego.alves, nivel_acesso: 3, local: São Paulo, admissao: 2023-02-06 }
+  - { id: tatiane.moraes, nome: Tatiane Moraes, departamento: atendimento, cargo: Analista de Atendimento N1, gestor: marcos.teixeira, nivel_acesso: 2, local: Recife, admissao: 2025-01-13 }
+  - { id: eduardo.prates, nome: Eduardo Prates, departamento: atendimento, cargo: Analista de Atendimento N1, gestor: marcos.teixeira, vinculo: prestador, fim_contrato: 2027-06-30, nivel_acesso: 1, local: Recife, admissao: 2026-07-01 }
+  - { id: rodrigo.alencar, nome: Rodrigo Alencar, departamento: financeiro, cargo: Tesoureiro, gestor: helena.campos, nivel_acesso: 3, local: São Paulo, admissao: 2019-11-18 }
+  - { id: vanessa.duarte, nome: Vanessa Duarte, departamento: financeiro, cargo: Analista de Contas a Receber, gestor: helena.campos, nivel_acesso: 2, local: São Paulo, admissao: 2025-04-07 }
+  - { id: patricia.nobre, nome: Patrícia Nobre, departamento: rh, cargo: Analista de Recrutamento, gestor: larissa.dias, nivel_acesso: 2, local: Curitiba, admissao: 2023-09-04 }
+  - { id: gabriel.torres, nome: Gabriel Torres, departamento: seguranca, cargo: Analista de SOC, gestor: ursula.fontes, nivel_acesso: 3, local: São Paulo, admissao: 2024-06-17 }
+  - { id: daniela.freitas, nome: Daniela Freitas, departamento: auditoria, cargo: Auditora de TI, gestor: sonia.castro, nivel_acesso: 3, local: São Paulo, admissao: 2023-05-22 }
+  - { id: andre.vasconcelos, nome: André Vasconcelos, departamento: comercial, cargo: Gerente de Contas Corporativas, gestor: tiago.reis, nivel_acesso: 3, local: Belo Horizonte, admissao: 2021-08-02 }
+  - { id: luana.medeiros, nome: Luana Medeiros, departamento: comercial, cargo: Representante de Vendas, gestor: tiago.reis, nivel_acesso: 2, local: Porto Alegre, admissao: 2025-06-02 }
+  - { id: caio.menezes, nome: Caio Menezes, departamento: dados, cargo: Engenheiro de Dados, gestor: beatriz.lacerda, nivel_acesso: 3, local: São Paulo, admissao: 2022-03-14 }
+  - { id: isabela.fontana, nome: Isabela Fontana, departamento: dados, cargo: Cientista de Dados, gestor: beatriz.lacerda, nivel_acesso: 3, local: Florianópolis, admissao: 2023-10-09 }
+  - { id: thiago.brandao, nome: Thiago Brandão, departamento: dados, cargo: Analista de BI, gestor: beatriz.lacerda, nivel_acesso: 2, local: Recife, admissao: 2024-08-19 }
+  - { id: natan.oliveira, nome: Natan Oliveira, departamento: fraudes, cargo: Analista de Fraudes Sênior, gestor: leonardo.pires, nivel_acesso: 3, local: São Paulo, admissao: 2021-12-06 }
+  - { id: sofia.guimaraes, nome: Sofia Guimarães, departamento: fraudes, cargo: Analista de Fraudes, gestor: leonardo.pires, nivel_acesso: 2, local: São Paulo, admissao: 2025-02-24 }
+  - { id: aline.cardoso, nome: Aline Cardoso, departamento: juridico, cargo: Analista de Compliance, gestor: renata.queiroz, nivel_acesso: 3, local: São Paulo, admissao: 2022-05-16 }
+  - { id: bernardo.salles, nome: Bernardo Salles, departamento: juridico, cargo: Advogado Contratual, gestor: renata.queiroz, nivel_acesso: 3, local: Rio de Janeiro, admissao: 2024-01-08 }
 
   # Casos plantados para a governanca encontrar
   - { id: vitor.hugo, nome: Vítor Hugo, departamento: atendimento, cargo: Analista de Suporte, gestor: marcos.teixeira, situacao: desligado, nivel_acesso: 2, local: Recife, admissao: 2022-04-04, desligamento: 2026-10-15, observacao: Desligado sem revogação completa dos acessos }
   - { id: wesley.araujo, nome: Wesley Araújo, departamento: engenharia, cargo: Engenheiro de Dados, gestor: paula.souza, situacao: afastado, nivel_acesso: 3, local: São Paulo, admissao: 2021-08-16, observacao: Licença até fevereiro }
+  - { id: cristiano.melo, nome: Cristiano Melo, departamento: comercial, cargo: Executivo de Contas, gestor: tiago.reis, situacao: desligado, nivel_acesso: 2, local: São Paulo, admissao: 2023-03-06, desligamento: 2026-11-21, observacao: Saiu para um concorrente; o CRM continua liberado }
+  - { id: marcelo.tavares, nome: Marcelo Tavares, departamento: dados, cargo: Engenheiro de Dados Sênior, gestor: beatriz.lacerda, situacao: afastado, nivel_acesso: 3, local: São Paulo, admissao: 2020-06-15, observacao: Licença médica; mantém administração do Data Warehouse }
+  - { id: jessica.amaral, nome: Jéssica Amaral, departamento: dados, cargo: Consultora de Dados, gestor: beatriz.lacerda, vinculo: prestador, fim_contrato: 2027-01-31, nivel_acesso: 2, local: Remoto, admissao: 2026-08-03, observacao: Consultoria com contrato terminando em janeiro }

@@ -7,6 +7,8 @@
 # tipo shell: host simulado no perfil de demonstracao (o resto do fluxo, de
 #             aprovacao, gravacao e encerramento, e o mesmo).
 # dono: quem aprova a elevacao.
+# perfil: o conteudo do alvo simulado. sql: pagamentos (padrao) ou folha;
+#         shell: pagamentos (padrao) ou antifraude.
 alvos:
   - id: db-pagamentos-prod
     nome: Banco de pagamentos (produção)
@@ -43,6 +45,32 @@ alvos:
     duracao_maxima_min: 60
     contas:
       - { id: root-pagamentos-01, conta: root }
+
+  - id: db-folha-prod
+    nome: Banco da folha de pagamento (produção)
+    tipo: sql
+    perfil: folha
+    ambiente: producao
+    sensibilidade: 4
+    departamento: rh
+    dono: larissa.dias
+    host: pg-folha-prod.vertice.example
+    duracao_maxima_min: 30
+    contas:
+      - { id: dba-folha-prod, conta: dba_folha }
+
+  - id: srv-antifraude-01
+    nome: Servidor antifraude-01 (produção)
+    tipo: shell
+    perfil: antifraude
+    ambiente: producao
+    sensibilidade: 4
+    departamento: fraudes
+    dono: carla.mendes
+    host: antifraude-01.prod.vertice.example
+    duracao_maxima_min: 60
+    contas:
+      - { id: root-antifraude-01, conta: root }
 
 # Duracoes que a tela oferece. O teto de cada alvo vale por cima disto.
 duracoes_min: [15, 30, 60, 120]

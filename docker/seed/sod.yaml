@@ -29,5 +29,19 @@ regras:
     nome: Administrar o código e administrar produção
     severidade: media
     lado_a: ["github:admin-org"]
-    lado_b: ["aws-producao:admin"]
+    lado_b: ["aws-producao:admin", "kubernetes-prod:cluster-admin"]
     risco: Quem controla o pipeline e a conta de produção publica qualquer coisa sem revisão.
+
+  - id: sod-regra-liberacao
+    nome: Ajustar regras antifraude e liberar transação
+    severidade: alta
+    lado_a: ["antifraude:ajustar-regras"]
+    lado_b: ["antifraude:liberar-transacao"]
+    risco: Quem afrouxa a regra libera depois a transação que ela deveria segurar.
+
+  - id: sod-contrato-pagamento
+    nome: Assinar contrato e aprovar pagamento
+    severidade: alta
+    lado_a: ["contratos:assinar"]
+    lado_b: ["erp-financeiro:aprovar-pagamento"]
+    risco: A mesma pessoa fecha o contrato com o fornecedor e libera o dinheiro para ele.

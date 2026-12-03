@@ -23,6 +23,22 @@ atribuicoes:
   - { identidade: kleber.moura, direito: "rh-folha:alterar-salario", motivo: Analista de folha }
   - { identidade: larissa.dias, direito: "rh-folha:aprovar-folha", motivo: Gerente de pessoas }
   - { identidade: sabrina.lopes, direito: "crm:consultar-cliente", motivo: Consulta a carteira }
+  - { identidade: andre.vasconcelos, direito: "crm:consultar-cliente", motivo: Carteira de clientes corporativos }
+  - { identidade: andre.vasconcelos, direito: "crm:exportar-base", motivo: Relatório mensal da carteira corporativa }
+  - { identidade: luana.medeiros, direito: "crm:consultar-cliente", motivo: Prospecção }
+  - { identidade: rodrigo.alencar, papel: aprovador-pagamentos, motivo: Tesouraria libera os pagamentos do dia }
+  - { identidade: renata.queiroz, direito: "contratos:assinar", motivo: Diretora jurídica assina pela empresa }
+  - { identidade: caio.menezes, direito: "data-warehouse:administrar", motivo: Mantém os pipelines do warehouse }
+  - { identidade: isabela.fontana, papel: cientista-dados, motivo: Modelos de score de crédito }
+  - { identidade: fernanda.rios, direito: "github:mantenedor", motivo: Mantém o repositório da plataforma de pagamentos }
+  - { identidade: henrique.batista, papel: operador-k8s, motivo: Publica as versões da semana }
+  - { identidade: gabriel.torres, direito: "aws-producao:leitura", motivo: Investigação de alertas do SOC }
+  - { identidade: gabriel.torres, papel: leitura-antifraude, motivo: Correlaciona fraude com incidentes de segurança }
+  - { identidade: daniela.freitas, papel: auditor, motivo: Auditoria de TI }
+  - { identidade: marina.leal, direito: "pagamentos:consultar-transacoes", motivo: Acompanha a adoção do Pix por cliente }
+  - { identidade: marina.leal, direito: "data-warehouse:consultar-paineis", motivo: Painéis de produto }
+  - { identidade: paula.souza, direito: "jira:admin", protegido: true, motivo: Dona do Jira }
+  - { identidade: larissa.dias, direito: "rh-folha:consultar-folha", motivo: Gerente de pessoas }
 
   # RBAC concede, ABAC barra: a Ana tem o direito, mas o nivel de acesso dela (2)
   # nao alcanca a sensibilidade da plataforma de pagamentos (4).
@@ -45,3 +61,19 @@ atribuicoes:
   - { identidade: vitor.hugo, direito: "crm:consultar-cliente", motivo: Acesso de quando era ativo }
   - { identidade: vitor.hugo, direito: "crm:exportar-base", motivo: Acesso de quando era ativo }
   - { identidade: vitor.hugo, direito: "github:membro", motivo: Acesso de quando era ativo }
+  - { identidade: cristiano.melo, direito: "crm:consultar-cliente", motivo: Acesso de quando era ativo }
+  - { identidade: cristiano.melo, direito: "crm:exportar-base", motivo: Exportava a carteira para o fechamento do mês }
+
+  # Conflitos de SoD que a governanca precisa achar
+  - { identidade: natan.oliveira, direito: "antifraude:ajustar-regras", motivo: Cobriu o gestor nas férias de julho e ficou com o acesso }
+  - { identidade: rodrigo.alencar, direito: "contratos:assinar", motivo: Assinava contratos de câmbio por procuração vencida }
+  - { identidade: camila.rangel, direito: "github:admin-org", motivo: Migração dos pipelines para o GitHub Actions }
+
+  # Privilegio esquecido: cluster-admin dormente e afastado com administracao
+  - { identidade: camila.rangel, direito: "kubernetes-prod:cluster-admin", motivo: Montou o cluster em 2025 }
+  - { identidade: marcelo.tavares, direito: "data-warehouse:administrar", motivo: Administrava o warehouse antes da licença }
+  - { identidade: marcelo.tavares, direito: "data-warehouse:consultar-dados-pessoais", motivo: Administrava o warehouse antes da licença }
+
+  # Fora do departamento, sem motivo claro
+  - { identidade: thiago.brandao, direito: "crm:consultar-cliente", motivo: Pedido verbal para um relatório de 2025 }
+  - { identidade: jessica.amaral, direito: "data-warehouse:consultar-dados-pessoais", motivo: Projeto de segmentação de clientes }

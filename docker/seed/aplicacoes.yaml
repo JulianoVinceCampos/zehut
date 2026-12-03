@@ -79,6 +79,65 @@ aplicacoes:
       - { id: operador, nome: PowerUserAccess, privilegiado: true, risco: 4 }
       - { id: admin, nome: AdministratorAccess, privilegiado: true, risco: 5 }
 
+  - id: kubernetes-prod
+    nome: Kubernetes (produção)
+    descricao: Cluster onde rodam os serviços de pagamento e antifraude.
+    dono: carla.mendes
+    departamento: sre
+    sensibilidade: 4
+    ambiente: producao
+    direitos:
+      - { id: leitura, nome: Leitura (view), risco: 2 }
+      - { id: deploy, nome: Publicar versões (deploy), privilegiado: true, risco: 4 }
+      - { id: cluster-admin, nome: cluster-admin, privilegiado: true, risco: 5 }
+
+  - id: antifraude
+    nome: Motor Antifraude
+    descricao: Pontua cada transação e segura as suspeitas para análise.
+    dono: leonardo.pires
+    departamento: fraudes
+    sensibilidade: 4
+    ambiente: producao
+    direitos:
+      - { id: consultar-alertas, nome: Consultar alertas, risco: 2 }
+      - { id: liberar-transacao, nome: Liberar transação retida, privilegiado: true, risco: 4 }
+      - { id: ajustar-regras, nome: Ajustar regras de risco, privilegiado: true, risco: 5 }
+
+  - id: data-warehouse
+    nome: Data Warehouse e BI
+    descricao: Painéis de negócio e a base analítica com dados de clientes.
+    dono: beatriz.lacerda
+    departamento: dados
+    sensibilidade: 3
+    ambiente: producao
+    direitos:
+      - { id: consultar-paineis, nome: Consultar painéis, risco: 1 }
+      - { id: consultar-dados-pessoais, nome: Consultar dados pessoais (LGPD), privilegiado: true, risco: 4 }
+      - { id: administrar, nome: Administrar o warehouse, privilegiado: true, risco: 5 }
+
+  - id: contratos
+    nome: Gestão de Contratos
+    descricao: Contratos com fornecedores e parceiros, da minuta à assinatura.
+    dono: renata.queiroz
+    departamento: juridico
+    sensibilidade: 3
+    ambiente: producao
+    direitos:
+      - { id: consultar, nome: Consultar contratos, risco: 1 }
+      - { id: editar, nome: Redigir e editar minutas, risco: 2 }
+      - { id: assinar, nome: Assinar em nome da empresa, privilegiado: true, risco: 5 }
+
+  - id: jira
+    nome: Jira (projetos e chamados)
+    descricao: Chamados internos, mudanças e o quadro dos times.
+    dono: paula.souza
+    departamento: engenharia
+    sensibilidade: 1
+    ambiente: producao
+    direitos:
+      - { id: usuario, nome: Usuário, risco: 1 }
+      - { id: admin, nome: Administrador do Jira, privilegiado: true, risco: 3 }
+
   - id: console-zehut
     nome: Console Zehut (IAM)
     descricao: Este console. Os papéis de administração e auditoria dão os direitos abaixo.

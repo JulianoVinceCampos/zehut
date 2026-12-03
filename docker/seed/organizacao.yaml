@@ -27,3 +27,6 @@ departamentos:
   - { id: rh, nome: Pessoas (RH) }
   - { id: auditoria, nome: Auditoria Interna }
   - { id: comercial, nome: Comercial }
+  - { id: dados, nome: Dados e Analytics }
+  - { id: fraudes, nome: Prevenção a Fraudes }
+  - { id: juridico, nome: Jurídico e Compliance }

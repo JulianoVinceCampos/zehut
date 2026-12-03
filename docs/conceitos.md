@@ -6,7 +6,7 @@ Identidade e acesso costuma ser explicado em siglas soltas. No zehut cada sigla 
 
 *Identity and Access Management.* Guarda as identidades e autentica.
 
-- **Diretório** (`docker/seed/identidades.yaml`, tela *Pessoas*): 27 pessoas com departamento, gestor, vínculo (empregado ou prestador), nível de acesso e situação (ativo, afastado, desligado).
+- **Diretório** (`docker/seed/identidades.yaml`, tela *Pessoas*): 55 pessoas em 11 departamentos, com gestor, vínculo (empregado ou prestador), nível de acesso e situação (ativo, afastado, desligado).
 - **Autenticação**: senha com scrypt (N=2¹⁴, r=8, p=1) e segundo fator TOTP (RFC 6238). O mesmo código de 30 s não vale duas vezes (proteção contra replay por passo de tempo).
 - **Sessão**: token opaco em cookie HttpOnly; o banco guarda só o SHA-256 do token. A sessão sabe o dispositivo, a rede (corporativa se o IP está em `redes_corporativas`) e quando o MFA foi validado.
 - **Risco**: cada sessão tem uma pontuação de 0 a 100 somada de fatores visíveis (rede externa, fora do horário, prestador, sem MFA, falhas de login recentes, conflito de SoD). O número entra no contexto de toda decisão; acima de 80 a guarda `guarda-risco-alto` nega quase tudo.
@@ -15,7 +15,7 @@ Identidade e acesso costuma ser explicado em siglas soltas. No zehut cada sigla 
 
 *Role-Based Access Control.* Direitos agrupados em papéis (`docker/seed/papeis.yaml`).
 
-- 13 papéis. Cada um lista direitos em aplicações (`crm:consultar-cliente`, `pagamentos:estornar-transacao`…).
+- 19 papéis. Cada um lista direitos em aplicações (`crm:consultar-cliente`, `pagamentos:estornar-transacao`…).
 - **Acesso de nascimento** (*birthright*): o papel vem sozinho por regra. `colaborador` para todo ativo, `atendimento` para quem é do departamento, `gestor` para quem tem subordinados. Uma movimentação recalcula tudo.
 - No Cedar, o papel vira hierarquia de entidades: quem tem o papel está `in Papel::"sre"`, e as políticas de `rbac.cedar` falam em papéis, não em pessoas.
 

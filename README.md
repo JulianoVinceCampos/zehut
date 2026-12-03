@@ -38,6 +38,21 @@ A tela de entrada já traz usuário e senha da demonstração preenchidos; gire 
 | `elisa.rocha` | Especialista em IAM | políticas Cedar, campanhas, admissão e desligamento, sessões |
 | `fabio.lima` | Auditor Interno | trilha de auditoria, gravações, quem acessa o quê |
 | `gustavo.nunes` | Desenvolvedor (prestador) | guarda de horário e vínculo terceirizado |
+| `helena.campos` | Diretora Financeira | pedido com conflito de SoD que ainda passa pela segurança, revisão de acessos com conflito |
+| `paula.souza` | Gerente de Desenvolvimento | dona do GitHub e do Jira: aprova a equipe, revisa administradores da organização |
+| `larissa.dias` | Gerente de Pessoas | dona da folha: decide a elevação ao banco da folha, revisa quem altera salários |
+
+### A empresa já está funcionando
+
+A demonstração não abre vazia. O [`cenario.yaml`](docker/seed/cenario.yaml) põe trabalho em andamento na mesa de cada persona, e tudo passa pelas mesmas regras do console: a cadeia de aprovação, o conflito de SoD e o risco de cada pedido são calculados pelo zehut, e os comandos das sessões gravadas rodam de verdade no alvo simulado, com o filtro do PAM.
+
+- **Pedidos esperando decisão**: Marcos tem três da equipe dele; Diego decide a etapa de dono de um pedido que o gestor já aprovou; Helena, Carla e Paula também têm os seus; Elisa decide a etapa de segurança de um pedido com conflito de SoD.
+- **Elevações pendentes**: um DBA pede admin no banco de pagamentos, um analista de fraudes pede leitura no servidor antifraude e um analista de RH pede leitura no banco da folha.
+- **Histórico para investigar**: sessões gravadas com comandos bloqueados (um `DELETE` em produção, uma leitura de `/etc/shadow` que fez a Carla encerrar a sessão), um break-glass esperando a revisão da dona do alvo, pedidos aprovados e negados, uma campanha antiga mantida em lote sem análise.
+- **Uma campanha de revisão aberta** só com o que um visitante consegue decidir: os itens que sobram estão com revisores que têm login.
+- **Casos plantados para achar**: um desligado com acesso ao CRM, um afastado administrando o data warehouse, um acesso de produção sem uso há meses, um prestador com dados pessoais e, dentro do banco da folha, um ajuste salarial lançado e aprovado pela mesma pessoa.
+
+Restaurar a demonstração (Elisa, ou sozinha a cada 6 horas no Render) volta tudo a este ponto, com os horários contados a partir dali.
 
 ## Rodar na sua máquina
 
@@ -62,8 +77,8 @@ Todas as variáveis opcionais estão em [`.env.example`](.env.example).
 
 | Área | No zehut |
 |---|---|
-| **IAM** | diretório com 27 identidades, login scrypt, MFA TOTP com proteção contra replay, sessão com dispositivo, rede e pontuação de risco |
-| **RBAC** | 13 papéis com direitos por aplicação, acesso de nascimento por departamento e por ter subordinados |
+| **IAM** | diretório com 55 identidades em 11 departamentos, login scrypt, MFA TOTP com proteção contra replay, sessão com dispositivo, rede e pontuação de risco |
+| **RBAC** | 19 papéis com direitos em 12 aplicações, acesso de nascimento por departamento e por ter subordinados |
 | **ABAC** | contexto em toda decisão: MFA e idade do MFA, horário, dia da semana, rede, dispositivo, risco, vínculo, nível de acesso, sensibilidade do recurso |
 | **Autorização** | 20 políticas Cedar em 4 módulos (RBAC, ABAC, PAM, guardas) com esquema validado; editor com validação, histórico e simulador; matriz RBAC × ABAC |
 | **IGA** | catálogo, pedidos com cadeia gestor → dono → segurança, SoD preventiva e detectiva, campanhas de revisão, reconciliação de contas órfãs, dormentes e excedentes |
@@ -111,14 +126,15 @@ Toda rota passa pelo **Guard**, que monta o contexto (MFA, rede, horário, risco
 docker/
 ├── seed/
 │   ├── organizacao.yaml   empresa, departamentos, redes corporativas, horário
-│   ├── identidades.yaml   27 pessoas, gestores, vínculo, nível de acesso
-│   ├── aplicacoes.yaml    7 aplicações, donos, sensibilidade, direitos
-│   ├── papeis.yaml        13 papéis e o acesso de nascimento
+│   ├── identidades.yaml   55 pessoas, gestores, vínculo, nível de acesso
+│   ├── aplicacoes.yaml    12 aplicações, donos, sensibilidade, direitos
+│   ├── papeis.yaml        19 papéis e o acesso de nascimento
 │   ├── atribuicoes.yaml   quem já tem o quê (inclusive conflitos de SoD de propósito)
 │   ├── contas.yaml        contas nas aplicações (órfãs e dormentes para a reconciliação)
-│   ├── sod.yaml           4 regras de segregação de funções
-│   ├── pam.yaml           3 alvos privilegiados, cofre e filtros de comando
-│   └── personas.yaml      quem tem login na demonstração
+│   ├── sod.yaml           6 regras de segregação de funções
+│   ├── pam.yaml           5 alvos privilegiados, cofre e filtros de comando
+│   ├── personas.yaml      quem tem login na demonstração
+│   └── cenario.yaml       o trabalho em andamento quando a demonstração abre
 └── policies/
     ├── esquema.cedarschema
     ├── rbac.cedar  abac.cedar  pam.cedar  guardas.cedar

@@ -17,7 +17,7 @@ import sqlite3
 import threading
 import time
 from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Protocol
 
@@ -121,87 +121,233 @@ _CITIES = [
 ]
 
 
-def build_sql_target(path: Path, environment: str) -> None:
-    rng = random.Random(f"zehut-{environment}")  # noqa: S311 - dado ficticio, nao e cripto
+SQL_PROFILES = ("pagamentos", "folha")
+SHELL_PROFILES = ("pagamentos", "antifraude")
+
+
+def build_sql_target(path: Path, environment: str, profile: str = "pagamentos") -> None:
+    rng = random.Random(f"zehut-{profile}-{environment}")  # noqa: S311 - dado ficticio, nao e cripto
+    if profile == "pagamentos":
+        rng = random.Random(f"zehut-{environment}")  # noqa: S311 - mantem a massa de sempre
     tmp = path.with_suffix(".tmp")
     tmp.unlink(missing_ok=True)
     conn = sqlite3.connect(tmp)
     try:
-        conn.executescript(
-            """
-            CREATE TABLE clientes (
-              id INTEGER PRIMARY KEY, nome TEXT NOT NULL, documento TEXT NOT NULL,
-              cidade TEXT NOT NULL, segmento TEXT NOT NULL, criado_em TEXT NOT NULL);
-            CREATE TABLE transacoes (
-              id INTEGER PRIMARY KEY, cliente_id INTEGER NOT NULL REFERENCES clientes(id),
-              valor_centavos INTEGER NOT NULL, metodo TEXT NOT NULL, status TEXT NOT NULL,
-              criada_em TEXT NOT NULL);
-            CREATE TABLE estornos (
-              id INTEGER PRIMARY KEY, transacao_id INTEGER NOT NULL REFERENCES transacoes(id),
-              motivo TEXT NOT NULL, valor_centavos INTEGER NOT NULL, criado_em TEXT NOT NULL);
-            CREATE TABLE taxas (
-              metodo TEXT PRIMARY KEY, percentual REAL NOT NULL, fixa_centavos INTEGER NOT NULL,
-              atualizado_em TEXT NOT NULL);
-            CREATE TABLE usuarios_app (
-              id INTEGER PRIMARY KEY, login TEXT NOT NULL UNIQUE, papel TEXT NOT NULL,
-              ativo INTEGER NOT NULL);
-            CREATE INDEX ix_transacoes_cliente ON transacoes(cliente_id);
-            CREATE INDEX ix_transacoes_status ON transacoes(status);
-            """
-        )
-        n_clients, n_tx = (300, 3000) if environment == "producao" else (60, 400)
-        now = utcnow()
-        clients = []
-        for i in range(1, n_clients + 1):
-            name = f"{rng.choice(_FIRST)} {rng.choice(_LAST)}"
-            if environment != "producao":
-                name = f"[HML] {name}"
-            doc = f"***.{rng.randint(100, 999)}.{rng.randint(100, 999)}-**"
-            created = now - timedelta(days=rng.randint(30, 900))
-            segment = rng.choice(["varejo", "varejo", "pme", "corporativo"])
-            clients.append((i, name, doc, rng.choice(_CITIES), segment, created.date().isoformat()))
-        conn.executemany("INSERT INTO clientes VALUES (?,?,?,?,?,?)", clients)
-        txs = []
-        refunds: list[tuple[object, ...]] = []
-        for i in range(1, n_tx + 1):
-            method = rng.choices(["pix", "cartao", "boleto"], weights=[5, 4, 1])[0]
-            status = rng.choices(["aprovada", "recusada", "pendente", "estornada"], weights=[80, 10, 6, 4])[0]
-            value = rng.randint(500, 250000)
-            created = now - timedelta(minutes=rng.randint(1, 60 * 24 * 60))
-            txs.append(
-                (i, rng.randint(1, n_clients), value, method, status, created.isoformat(timespec="seconds"))
-            )
-            if status == "estornada":
-                reason = rng.choice(["contestação do cliente", "duplicidade", "fraude confirmada"])
-                refunds.append(
-                    (
-                        len(refunds) + 1,
-                        i,
-                        reason,
-                        value,
-                        (created + timedelta(days=2)).isoformat(timespec="seconds"),
-                    )
-                )
-        conn.executemany("INSERT INTO transacoes VALUES (?,?,?,?,?,?)", txs)
-        conn.executemany("INSERT INTO estornos VALUES (?,?,?,?,?)", refunds)
-        stamp = now.date().isoformat()
-        conn.executemany(
-            "INSERT INTO taxas VALUES (?,?,?,?)",
-            [("pix", 0.99, 0, stamp), ("cartao", 3.49, 39, stamp), ("boleto", 0.0, 289, stamp)],
-        )
-        conn.executemany(
-            "INSERT INTO usuarios_app VALUES (?,?,?,?)",
-            [
-                (1, "svc-checkout", "servico", 1),
-                (2, "svc-conciliacao", "servico", 1),
-                (3, "ops-plantao", "operador", 1),
-                (4, "admin-legado", "admin", 1),
-            ],
-        )
+        if profile == "folha":
+            _build_payroll(conn, rng, environment)
+        else:
+            _build_payments(conn, rng, environment)
         conn.commit()
     finally:
         conn.close()
     tmp.replace(path)
+
+
+def _build_payments(conn: sqlite3.Connection, rng: random.Random, environment: str) -> None:
+    conn.executescript(
+        """
+        CREATE TABLE clientes (
+          id INTEGER PRIMARY KEY, nome TEXT NOT NULL, documento TEXT NOT NULL,
+          cidade TEXT NOT NULL, segmento TEXT NOT NULL, criado_em TEXT NOT NULL);
+        CREATE TABLE transacoes (
+          id INTEGER PRIMARY KEY, cliente_id INTEGER NOT NULL REFERENCES clientes(id),
+          valor_centavos INTEGER NOT NULL, metodo TEXT NOT NULL, status TEXT NOT NULL,
+          criada_em TEXT NOT NULL);
+        CREATE TABLE estornos (
+          id INTEGER PRIMARY KEY, transacao_id INTEGER NOT NULL REFERENCES transacoes(id),
+          motivo TEXT NOT NULL, valor_centavos INTEGER NOT NULL, criado_em TEXT NOT NULL);
+        CREATE TABLE taxas (
+          metodo TEXT PRIMARY KEY, percentual REAL NOT NULL, fixa_centavos INTEGER NOT NULL,
+          atualizado_em TEXT NOT NULL);
+        CREATE TABLE usuarios_app (
+          id INTEGER PRIMARY KEY, login TEXT NOT NULL UNIQUE, papel TEXT NOT NULL,
+          ativo INTEGER NOT NULL);
+        CREATE INDEX ix_transacoes_cliente ON transacoes(cliente_id);
+        CREATE INDEX ix_transacoes_status ON transacoes(status);
+        """
+    )
+    n_clients, n_tx = (300, 3000) if environment == "producao" else (60, 400)
+    now = utcnow()
+    clients = []
+    for i in range(1, n_clients + 1):
+        name = f"{rng.choice(_FIRST)} {rng.choice(_LAST)}"
+        if environment != "producao":
+            name = f"[HML] {name}"
+        doc = f"***.{rng.randint(100, 999)}.{rng.randint(100, 999)}-**"
+        created = now - timedelta(days=rng.randint(30, 900))
+        segment = rng.choice(["varejo", "varejo", "pme", "corporativo"])
+        clients.append((i, name, doc, rng.choice(_CITIES), segment, created.date().isoformat()))
+    conn.executemany("INSERT INTO clientes VALUES (?,?,?,?,?,?)", clients)
+    txs = []
+    refunds: list[tuple[object, ...]] = []
+    for i in range(1, n_tx + 1):
+        method = rng.choices(["pix", "cartao", "boleto"], weights=[5, 4, 1])[0]
+        status = rng.choices(["aprovada", "recusada", "pendente", "estornada"], weights=[80, 10, 6, 4])[0]
+        value = rng.randint(500, 250000)
+        created = now - timedelta(minutes=rng.randint(1, 60 * 24 * 60))
+        txs.append(
+            (i, rng.randint(1, n_clients), value, method, status, created.isoformat(timespec="seconds"))
+        )
+        if status == "estornada":
+            reason = rng.choice(["contestação do cliente", "duplicidade", "fraude confirmada"])
+            refunds.append(
+                (
+                    len(refunds) + 1,
+                    i,
+                    reason,
+                    value,
+                    (created + timedelta(days=2)).isoformat(timespec="seconds"),
+                )
+            )
+    conn.executemany("INSERT INTO transacoes VALUES (?,?,?,?,?,?)", txs)
+    conn.executemany("INSERT INTO estornos VALUES (?,?,?,?,?)", refunds)
+    stamp = now.date().isoformat()
+    conn.executemany(
+        "INSERT INTO taxas VALUES (?,?,?,?)",
+        [("pix", 0.99, 0, stamp), ("cartao", 3.49, 39, stamp), ("boleto", 0.0, 289, stamp)],
+    )
+    conn.executemany(
+        "INSERT INTO usuarios_app VALUES (?,?,?,?)",
+        [
+            (1, "svc-checkout", "servico", 1),
+            (2, "svc-conciliacao", "servico", 1),
+            (3, "ops-plantao", "operador", 1),
+            (4, "admin-legado", "admin", 1),
+        ],
+    )
+
+
+_PAY_DEPTS = [
+    "Engenharia",
+    "SRE e Plataforma",
+    "Financeiro",
+    "Atendimento",
+    "Segurança da Informação",
+    "Pessoas (RH)",
+    "Auditoria Interna",
+    "Comercial",
+    "Dados e Analytics",
+    "Prevenção a Fraudes",
+    "Jurídico e Compliance",
+]
+_PAY_GRADES = [
+    ("Analista Júnior", 420_000, 620_000),
+    ("Analista Pleno", 650_000, 950_000),
+    ("Analista Sênior", 950_000, 1_450_000),
+    ("Especialista", 1_300_000, 1_900_000),
+    ("Coordenação", 1_500_000, 2_200_000),
+    ("Gerência", 2_000_000, 3_300_000),
+]
+
+
+def _months_back(year: int, month: int, count: int) -> list[str]:
+    out = []
+    for _ in range(count):
+        out.append(f"{year:04d}-{month:02d}")
+        month -= 1
+        if month == 0:
+            year, month = year - 1, 12
+    return out
+
+
+def _build_payroll(conn: sqlite3.Connection, rng: random.Random, environment: str) -> None:
+    conn.executescript(
+        """
+        CREATE TABLE colaboradores (
+          id INTEGER PRIMARY KEY, nome TEXT NOT NULL, departamento TEXT NOT NULL,
+          cargo TEXT NOT NULL, admissao TEXT NOT NULL, situacao TEXT NOT NULL);
+        CREATE TABLE salarios (
+          id INTEGER PRIMARY KEY, colaborador_id INTEGER NOT NULL REFERENCES colaboradores(id),
+          competencia TEXT NOT NULL, bruto_centavos INTEGER NOT NULL,
+          descontos_centavos INTEGER NOT NULL, liquido_centavos INTEGER NOT NULL);
+        CREATE TABLE beneficios (
+          id INTEGER PRIMARY KEY, colaborador_id INTEGER NOT NULL REFERENCES colaboradores(id),
+          tipo TEXT NOT NULL, valor_centavos INTEGER NOT NULL);
+        CREATE TABLE ajustes_salariais (
+          id INTEGER PRIMARY KEY, colaborador_id INTEGER NOT NULL REFERENCES colaboradores(id),
+          de_centavos INTEGER NOT NULL, para_centavos INTEGER NOT NULL, motivo TEXT NOT NULL,
+          lancado_por TEXT NOT NULL, aprovado_por TEXT NOT NULL, criado_em TEXT NOT NULL);
+        CREATE TABLE fechamentos (
+          competencia TEXT PRIMARY KEY, status TEXT NOT NULL, total_bruto_centavos INTEGER NOT NULL,
+          aprovado_por TEXT, observacao TEXT);
+        CREATE INDEX ix_salarios_competencia ON salarios(competencia);
+        CREATE INDEX ix_salarios_colaborador ON salarios(colaborador_id);
+        """
+    )
+    now = utcnow()
+    n_people = 180 if environment == "producao" else 40
+    people = []
+    salary: dict[int, int] = {}
+    for i in range(1, n_people + 1):
+        name = f"{rng.choice(_FIRST)} {rng.choice(_LAST)}"
+        if environment != "producao":
+            name = f"[HML] {name}"
+        grade, low, high = rng.choices(_PAY_GRADES, weights=[5, 6, 5, 3, 2, 1])[0]
+        hired = now - timedelta(days=rng.randint(60, 2600))
+        status = rng.choices(["ativo", "ferias", "afastado"], weights=[92, 6, 2])[0]
+        people.append((i, name, rng.choice(_PAY_DEPTS), grade, hired.date().isoformat(), status))
+        salary[i] = rng.randint(low // 100, high // 100) * 100
+    conn.executemany("INSERT INTO colaboradores VALUES (?,?,?,?,?,?)", people)
+
+    # A maioria dos ajustes e lancada pelo analista e aprovada pela gestora. Dois
+    # sao lancados e aprovados pela mesma pessoa: o achado da auditoria.
+    months = _months_back(now.year, now.month, 6)  # o mais recente primeiro
+    adjustments: list[tuple[object, ...]] = []
+    raised: dict[int, tuple[int, int]] = {}  # colaborador -> (mes do ajuste, salario novo)
+    while len(adjustments) < 12:
+        who = rng.randint(1, n_people)
+        if who in raised:
+            continue
+        same = len(adjustments) in (3, 9)
+        after = int(salary[who] * rng.choice([1.05, 1.08, 1.1, 1.12, 1.2])) // 100 * 100
+        month_idx = rng.randint(1, 5)
+        reason = (
+            "reenquadramento de cargo"
+            if same
+            else rng.choice(["promoção", "mérito anual", "dissídio", "ajuste ao mercado"])
+        )
+        stamp = f"{months[month_idx]}-{rng.randint(3, 20):02d}T{rng.randint(9, 18):02d}:{rng.randint(0, 59):02d}:00"
+        adjustments.append(
+            (
+                len(adjustments) + 1,
+                who,
+                salary[who],
+                after,
+                reason,
+                "kleber.moura",
+                "kleber.moura" if same else "larissa.dias",
+                stamp,
+            )
+        )
+        raised[who] = (month_idx, after)
+    conn.executemany("INSERT INTO ajustes_salariais VALUES (?,?,?,?,?,?,?,?)", adjustments)
+
+    rows: list[tuple[object, ...]] = []
+    totals = dict.fromkeys(months, 0)
+    for idx, month in enumerate(months):
+        for who in range(1, n_people + 1):
+            gross = raised[who][1] if who in raised and idx <= raised[who][0] else salary[who]
+            discounts = int(gross * rng.uniform(0.18, 0.27))
+            rows.append((len(rows) + 1, who, month, gross, discounts, gross - discounts))
+            totals[month] += gross
+    conn.executemany("INSERT INTO salarios VALUES (?,?,?,?,?,?)", rows)
+
+    benefits: list[tuple[object, ...]] = []
+    for who in range(1, n_people + 1):
+        benefits.append((len(benefits) + 1, who, "vale-refeição", rng.randint(80_000, 120_000)))
+        benefits.append((len(benefits) + 1, who, "plano de saúde", rng.randint(45_000, 130_000)))
+        if rng.random() < 0.3:
+            benefits.append((len(benefits) + 1, who, "previdência privada", rng.randint(20_000, 90_000)))
+    conn.executemany("INSERT INTO beneficios VALUES (?,?,?,?)", benefits)
+
+    closings: list[tuple[str, str, int, str | None, str | None]] = []
+    for idx, month in enumerate(months):
+        if idx == 0:
+            closings.append((month, "em apuração", totals[month], None, None))
+        else:
+            note = "divergência de R$ 18.420,00 apontada pela contabilidade" if idx == 1 else None
+            closings.append((month, "aprovado", totals[month], "larissa.dias", note))
+    conn.executemany("INSERT INTO fechamentos VALUES (?,?,?,?,?)", closings)
 
 
 # ---- formatacao -----------------------------------------------------------
@@ -304,52 +450,101 @@ class SqlHandle:
         self.conn.close()
 
 
+@dataclass(frozen=True)
+class ServiceProfile:
+    """O servico que roda no host simulado."""
+
+    name: str
+    title: str
+    port: int
+    version: str
+    pid: int
+    db_host: str
+    db_user: str
+    log_ok: str
+    log_warn: str
+
+
+_SERVICES = {
+    "pagamentos": ServiceProfile(
+        name="pagamentos",
+        title="Plataforma de Pagamentos",
+        port=8443,
+        version="4.18.2",
+        pid=812,
+        db_host="pg-pagamentos-prod.vertice.example",
+        db_user="dba_pagamentos",
+        log_ok="transação processada id={n} metodo=pix status=aprovada",
+        log_warn="latência p99 acima de 400ms no endpoint /v1/pix",
+    ),
+    "antifraude": ServiceProfile(
+        name="antifraude",
+        title="Motor Antifraude",
+        port=9443,
+        version="2.7.0",
+        pid=1204,
+        db_host="pg-antifraude-prod.vertice.example",
+        db_user="app_antifraude",
+        log_ok="transação avaliada id={n} score=0.07 decisao=aprovar",
+        log_warn="regra R-117 reteve 41 transações Pix no último minuto (limiar 0.62)",
+    ),
+}
+
+
 @dataclass
 class ShellHandle:
     host: str
     level: str
     user: str
-    cwd: str = "/opt/pagamentos"
+    service: str = "pagamentos"
+    cwd: str = ""
     history: list[str] = field(default_factory=list)
     started: float = field(default_factory=time.time)
+    at: datetime | None = None  # relogio fixo: o cenario grava sessoes no passado
+    svc: ServiceProfile = field(init=False, repr=False)
+
+    def __post_init__(self) -> None:
+        self.svc = _SERVICES.get(self.service, _SERVICES["pagamentos"])
+        self.cwd = self.cwd or f"/opt/{self.svc.name}"
 
     @property
     def login(self) -> str:
         return "root" if self.level == "admin" else self.user
 
+    def _now(self) -> datetime:
+        return self.at or utcnow()
+
     def _files(self) -> dict[str, str]:
-        now = utcnow()
+        now = self._now()
+        svc = self.svc
         log_lines = []
         for i in range(12, 0, -1):
             stamp = (now - timedelta(seconds=i * 37)).isoformat(timespec="seconds")
             level = "WARN" if i % 5 == 0 else "INFO"
-            msg = (
-                "latência p99 acima de 400ms no endpoint /v1/pix"
-                if level == "WARN"
-                else f"transação processada id={918000 + i} metodo=pix status=aprovada"
-            )
-            log_lines.append(f"{stamp}Z {level} pagamentos {msg}")
+            msg = svc.log_warn if level == "WARN" else svc.log_ok.format(n=918000 + i)
+            log_lines.append(f"{stamp}Z {level} {svc.name} {msg}")
         return {
             "/etc/hostname": self.host,
             "/etc/os-release": 'PRETTY_NAME="Debian GNU/Linux 12 (bookworm)"\nID=debian',
-            "/opt/pagamentos/config.yaml": (
-                "servico: pagamentos\nporta: 8443\nbanco:\n  host: pg-pagamentos-prod.vertice.example\n"
-                "  usuario: dba_pagamentos\n  senha: <vem do cofre do zehut, nunca do disco>\n"
+            f"/opt/{svc.name}/config.yaml": (
+                f"servico: {svc.name}\nporta: {svc.port}\nbanco:\n  host: {svc.db_host}\n"
+                f"  usuario: {svc.db_user}\n  senha: <vem do cofre do zehut, nunca do disco>\n"
                 "limites:\n  timeout_ms: 2500\n  retries: 2"
             ),
-            "/opt/pagamentos/VERSION": "4.18.2",
-            "/var/log/pagamentos/app.log": "\n".join(log_lines),
+            f"/opt/{svc.name}/VERSION": svc.version,
+            f"/var/log/{svc.name}/app.log": "\n".join(log_lines),
         }
 
     def _dirs(self) -> dict[str, list[str]]:
+        name = self.svc.name
         return {
             "/": ["etc", "home", "opt", "tmp", "var"],
             "/etc": ["hostname", "os-release"],
-            "/opt": ["pagamentos"],
-            "/opt/pagamentos": ["VERSION", "config.yaml"],
+            "/opt": [name],
+            f"/opt/{name}": ["VERSION", "config.yaml"],
             "/var": ["log"],
-            "/var/log": ["pagamentos"],
-            "/var/log/pagamentos": ["app.log"],
+            "/var/log": [name],
+            f"/var/log/{name}": ["app.log"],
             "/home": [self.user],
             f"/home/{self.user}": [],
             "/tmp": [],  # noqa: S108 - diretorio do host simulado, nao do servidor
@@ -395,6 +590,7 @@ class ShellHandle:
         cmd, args = argv[0], argv[1:]
         files, dirs = self._files(), self._dirs()
         privileged = self.level == "admin" or sudo
+        svc = self.svc
 
         if cmd in ("exit", "logout", "sair"):
             return "logout", True
@@ -402,7 +598,7 @@ class ShellHandle:
             return (
                 "host simulado (perfil de demonstração). Comandos: whoami, id, hostname, uname -a,\n"
                 "uptime, date, pwd, cd, ls, cat, tail, head, grep, ps aux, df -h, free -h,\n"
-                "systemctl status|restart pagamentos, journalctl -u pagamentos, ss -tlnp, history,\n"
+                f"systemctl status|restart {svc.name}, journalctl -u {svc.name}, ss -tlnp, history,\n"
                 "sudo -l, echo, exit"
             ), False
         if cmd == "whoami":
@@ -418,11 +614,12 @@ class ShellHandle:
         if cmd == "uptime":
             up = int(time.time() - self.started) // 60
             return (
-                f" {utcnow():%H:%M:%S} up 41 days, {up} min,  1 user,  load average: 0.42, 0.38, 0.35",
+                f" {self._now():%H:%M:%S} up 41 days, {up} min,  1 user,  load average: 0.42, 0.38, 0.35",
                 False,
             )
         if cmd == "date":
-            return f"{utcnow():%a %b %d %H:%M:%S} UTC {utcnow():%Y}", False
+            now = self._now()
+            return f"{now:%a %b %d %H:%M:%S} UTC {now:%Y}", False
         if cmd == "pwd":
             return self.cwd, False
         if cmd == "echo":
@@ -475,7 +672,7 @@ class ShellHandle:
                 return f"{cmd}: {names[0]}: É um diretório", False
             if target not in files:
                 return f"{cmd}: {names[0]}: Arquivo ou diretório inexistente", False
-            if target.startswith("/opt/pagamentos/config") and not privileged:
+            if target.startswith(f"/opt/{svc.name}/config") and not privileged:
                 return f"{cmd}: {names[0]}: Permissão negada", False
             lines = files[target].splitlines()
             if cmd == "tail":
@@ -495,7 +692,7 @@ class ShellHandle:
             return (
                 "USER       PID %CPU %MEM COMMAND\n"
                 "root         1  0.0  0.1 /sbin/init\n"
-                "pagamen+   812 12.4 18.2 /opt/pagamentos/bin/pagamentos --port 8443\n"
+                f"{svc.name[:7] + '+':<9}{svc.pid:>5} 12.4 18.2 /opt/{svc.name}/bin/{svc.name} --port {svc.port}\n"
                 "root       933  0.1  0.3 /usr/sbin/sshd -D\n"
                 f"{self.login[:8]:<8}  4242  0.0  0.1 -bash"
             ), False
@@ -503,7 +700,7 @@ class ShellHandle:
             return (
                 "Sist. Arq.      Tam. Usado Disp. Uso% Montado em\n"
                 "/dev/nvme0n1p1   50G   21G   27G  44% /\n"
-                "/dev/nvme1n1    200G  131G   69G  66% /var/lib/pagamentos"
+                f"/dev/nvme1n1    200G  131G   69G  66% /var/lib/{svc.name}"
             ), False
         if cmd == "free":
             return (
@@ -514,25 +711,25 @@ class ShellHandle:
         if cmd == "ss":
             return (
                 "State  Recv-Q Send-Q Local Address:Port  Process\n"
-                'LISTEN 0      4096         0.0.0.0:8443  users:(("pagamentos",pid=812))\n'
+                f'LISTEN 0      4096         0.0.0.0:{svc.port}  users:(("{svc.name}",pid={svc.pid}))\n'
                 'LISTEN 0      128          0.0.0.0:22    users:(("sshd",pid=933))'
             ), False
         if cmd == "journalctl":
-            return "\n".join(files["/var/log/pagamentos/app.log"].splitlines()[-5:]), False
+            return "\n".join(files[f"/var/log/{svc.name}/app.log"].splitlines()[-5:]), False
         if cmd == "systemctl":
-            if len(args) >= 2 and args[1] in ("pagamentos", "pagamentos.service"):
+            if len(args) >= 2 and args[1] in (svc.name, f"{svc.name}.service"):
                 if args[0] == "status":
                     return (
-                        "● pagamentos.service - Plataforma de Pagamentos\n"
-                        "     Loaded: loaded (/etc/systemd/system/pagamentos.service; enabled)\n"
+                        f"● {svc.name}.service - {svc.title}\n"
+                        f"     Loaded: loaded (/etc/systemd/system/{svc.name}.service; enabled)\n"
                         "     Active: active (running) since seg 2026-10-23 03:12:44 UTC\n"
-                        "   Main PID: 812 (pagamentos)"
+                        f"   Main PID: {svc.pid} ({svc.name})"
                     ), False
                 if args[0] in ("restart", "stop", "start"):
                     if not privileged:
-                        return "Failed to restart pagamentos.service: Access denied", False
-                    return f"pagamentos.service: {args[0]} concluído (simulado)", False
-            return "uso: systemctl status|restart pagamentos", False
+                        return f"Failed to restart {svc.name}.service: Access denied", False
+                    return f"{svc.name}.service: {args[0]} concluído (simulado)", False
+            return f"uso: systemctl status|restart {svc.name}", False
         if cmd == "true":
             return "", False
         return f"bash: {cmd}: comando não encontrado (host simulado, digite ajuda)", False
@@ -548,9 +745,13 @@ class SandboxManager:
         self._handles: dict[str, Handle] = {}
         self._locks: dict[str, threading.Lock] = {}
         self._lock = threading.Lock()
+        self.profiles: dict[str, str] = {}  # alvo -> perfil (vem do pam.yaml)
 
     def path_for(self, target_id: str) -> Path:
         return self.base / f"{target_id}.sqlite"
+
+    def profile_of(self, target_id: str) -> str:
+        return self.profiles.get(target_id, "pagamentos")
 
     def prepare(self, targets: list[PamTarget], rebuild: bool = False) -> None:
         for target in targets:
@@ -558,7 +759,7 @@ class SandboxManager:
                 continue
             path = self.path_for(target.id)
             if rebuild or not path.exists():
-                build_sql_target(path, target.environment)
+                build_sql_target(path, target.environment, self.profile_of(target.id))
 
     def open(self, session_id: str, target: PamTarget, level: str, user: str) -> str:
         handle: Handle
@@ -570,7 +771,12 @@ class SandboxManager:
                 "digite ajuda para ver os comandos. Tudo o que você digitar é gravado."
             )
         else:
-            handle = ShellHandle(host=target.host.split(".")[0] or target.id, level=level, user=user)
+            handle = ShellHandle(
+                host=target.host.split(".")[0] or target.id,
+                level=level,
+                user=user,
+                service=self.profile_of(target.id),
+            )
             prompt_user = "root" if level == "admin" else user
             banner = (
                 f"{prompt_user}@{target.host}: sessão SSH intermediada pelo zehut (host simulado)\n"
@@ -585,13 +791,16 @@ class SandboxManager:
         with self._lock:
             return session_id in self._handles
 
-    def execute(self, session_id: str, text: str) -> tuple[str, bool]:
+    def execute(self, session_id: str, text: str, at: datetime | None = None) -> tuple[str, bool]:
+        """Roda um comando na sessao. at fixa o relogio do host (so o cenario usa)."""
         with self._lock:
             handle = self._handles.get(session_id)
             lock = self._locks.get(session_id)
         if handle is None or lock is None:
             return "sessão não está mais conectada ao alvo", True
         with lock:
+            if at is not None and isinstance(handle, ShellHandle):
+                handle.at = at
             return handle.execute(text)
 
     def close(self, session_id: str) -> None:

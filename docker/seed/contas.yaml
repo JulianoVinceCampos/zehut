@@ -6,6 +6,11 @@ contas_extras:
   - { aplicacao: erp-financeiro, usuario: svc-integracao-legado, dias_sem_uso: 400, observacao: Conta de serviço sem dono identificado }
   - { aplicacao: aws-producao, usuario: admin.temp, dias_sem_uso: 210, observacao: Criada durante a migração e esquecida }
   - { aplicacao: pagamentos, usuario: teste.qa, dias_sem_uso: 95, observacao: Usuário de teste em produção }
+  - { aplicacao: kubernetes-prod, usuario: ci-deployer-antigo, dias_sem_uso: 300, observacao: Token do pipeline antigo, substituído pelo GitHub Actions }
+  - { aplicacao: data-warehouse, usuario: etl_legado, dias_sem_uso: 180, observacao: Carga noturna desligada em 2025 }
+  - { aplicacao: jira, usuario: consultoria.alfa, dias_sem_uso: 420, observacao: Consultoria encerrada; ninguém pediu a remoção }
+  - { aplicacao: antifraude, usuario: integracao.parceiro, dias_sem_uso: 12, observacao: Usada por um parceiro sem contrato vigente }
+  - { aplicacao: contratos, usuario: estagiario.juridico, dias_sem_uso: 140, observacao: Estágio terminou em julho }
 
 ultimo_uso:
   - { aplicacao: aws-producao, usuario: otavio.barros, dias_sem_uso: 120 }
@@ -13,6 +18,12 @@ ultimo_uso:
   - { aplicacao: aws-producao, usuario: mateus.ferreira, dias_sem_uso: 160 }
   - { aplicacao: crm, usuario: vitor.hugo, dias_sem_uso: 49 }
   - { aplicacao: github, usuario: vitor.hugo, dias_sem_uso: 49 }
+  - { aplicacao: kubernetes-prod, usuario: camila.rangel, dias_sem_uso: 130 }
+  - { aplicacao: data-warehouse, usuario: marcelo.tavares, dias_sem_uso: 104 }
+  - { aplicacao: crm, usuario: cristiano.melo, dias_sem_uso: 11 }
+  - { aplicacao: crm, usuario: thiago.brandao, dias_sem_uso: 230 }
+  - { aplicacao: contratos, usuario: rodrigo.alencar, dias_sem_uso: 95 }
+  - { aplicacao: antifraude, usuario: natan.oliveira, dias_sem_uso: 1 }
 
 # Acima disto, a conta e considerada dormente.
 dormencia_dias: 90
