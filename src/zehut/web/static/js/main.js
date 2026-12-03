@@ -96,7 +96,7 @@
     const s = me.sessao;
     const mfa = h(
       `button.chip-btn.${s.mfa ? "ok" : "warn"}`,
-      { type: "button", title: s.mfa ? "MFA validado nesta sessão" : "Validar o segundo fator", onclick: () => (s.mfa ? null : Z.mfaPrompt()) },
+      { type: "button", "data-tour": "mfa", title: s.mfa ? "MFA validado nesta sessão" : "Validar o segundo fator", onclick: () => (s.mfa ? null : Z.mfaPrompt()) },
       icon("shield", "sm"),
       h("span.hide-sm", null, s.mfa ? "MFA ok" : "Validar MFA"),
     );
@@ -105,11 +105,12 @@
       h("button.icon-btn.menu-btn", { type: "button", "aria-label": "Abrir o menu", onclick: () => app().classList.add("nav-open") }, icon("menu")),
       h("span.page-title", null, (def && def.title) || "zehut"),
       h("span.spacer"),
-      h("span.live.hide-sm", { "data-live": "", class: Z.state.live ? "on" : null }, h("span.dot"), h("span", { "data-live-label": "" }, Z.state.live ? "ao vivo" : "reconectando")),
-      h("span.live", { "data-live": "", class: `${Z.state.live ? "on" : ""} show-sm`, title: "conexão ao vivo" }, h("span.dot")),
-      h("span.chip-btn.hide-sm", { title: me.risco.fatores.map((f) => `${f.fator} +${f.pontos}`).join(", ") || "sem fatores" }, icon(risk >= 50 ? "alert" : "gauge", "sm"), `risco ${risk}`),
+      h("span.live.hide-sm", { "data-live": "", "data-tour": "ao-vivo", class: Z.state.live ? "on" : null }, h("span.dot"), h("span", { "data-live-label": "" }, Z.state.live ? "ao vivo" : "reconectando")),
+      h("span.live", { "data-live": "", "data-tour": "ao-vivo", class: `${Z.state.live ? "on" : ""} show-sm`, title: "conexão ao vivo" }, h("span.dot")),
+      h("span.chip-btn.hide-sm", { "data-tour": "risco", title: me.risco.fatores.map((f) => `${f.fator} +${f.pontos}`).join(", ") || "sem fatores" }, icon(risk >= 50 ? "alert" : "gauge", "sm"), `risco ${risk}`),
       mfa,
-      h("button.avatar-btn", { type: "button", "aria-label": "Menu da conta", "aria-haspopup": "menu", onclick: (e) => userMenu(e.currentTarget) }, Z.avatar(me.identidade.nome)),
+      Z.guide ? h("button.icon-btn.help-btn", { type: "button", "data-tour": "ajuda", "aria-label": "Ajuda: tour desta tela", title: "Ajuda: tour desta tela", onclick: () => Z.guide.tour() }, icon("help")) : null,
+      h("button.avatar-btn", { type: "button", "data-tour": "conta", "aria-label": "Menu da conta", "aria-haspopup": "menu", onclick: (e) => userMenu(e.currentTarget) }, Z.avatar(me.identidade.nome)),
     );
   }
 
@@ -148,6 +149,7 @@
           onclick: async () => {
             menu.remove();
             await Z.post("/api/auth/logout").catch(() => {});
+            if (Z.guide) Z.guide.hide();
             Z.stream.stop();
             Z.state.me = null;
             Z.go("#/entrar");

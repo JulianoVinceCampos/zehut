@@ -2,6 +2,13 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Adicionado
+
+- Tela de entrada em 3D: globo de identidades em canvas (pacotes permitidos atravessam o escudo, negados ricocheteiam), cartão de vidro com inclinação, credenciais padrão preenchidas e copiáveis, carrossel 3D das personas com arraste, setas e teclado.
+- Zé, o instrutor animado: tour de boas-vindas depois do login, tour de cada tela, balões de dica sobre cada parte e sugestão na primeira visita; lembra o que já foi visto, respeita `prefers-reduced-motion` e funciona por teclado e leitor de tela.
+
 ## [0.1.0] - 2026-12-03
 
 Primeira versão pública.

@@ -14,79 +14,309 @@
       document.getElementById("toasts").replaceChildren(); // avisos da sessao anterior ja nao valem
       Z.stream.start();
       Z.go("#/painel");
-      Z.toast("Algumas ações (produção, cofre, break-glass) vão pedir o segundo fator. O código aparece na tela.", { kind: "info", title: `Olá, ${Z.state.me.identidade.nome.split(" ")[0]}` });
+      if (Z.guide) Z.guide.afterLogin();
     });
+  }
+
+  const firstName = (nome) => String(nome || "").split(" ")[0];
+  const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /** Copia um texto e avisa; sem a API de area de transferencia, seleciona para o Ctrl+C. */
+  async function copyText(text, label, field) {
+    try {
+      await navigator.clipboard.writeText(text);
+      Z.toast(`${label} copiado.`, { kind: "good", timeout: 2500 });
+    } catch (_) {
+      if (field) {
+        field.focus();
+        field.select();
+      }
+      Z.toast(`Use Ctrl+C para copiar: ${text}`, { kind: "info", timeout: 5000 });
+    }
   }
 
   Z.view("entrar", {
     public: true,
     title: "Entrar",
-    async render() {
+    async render(ctx) {
       const meta = Z.state.meta || (Z.state.meta = await Z.get("/api/meta"));
-      const user = h("input.input", { autocomplete: "username", placeholder: "ana.ribeiro", "aria-label": "Usuário" });
-      const pass = h("input.input", { type: "password", autocomplete: "current-password", placeholder: "senha", "aria-label": "Senha" });
-      const go = h("button.btn.primary", { type: "submit" }, "Entrar");
+      const personas = meta.personas;
+      const n = personas.length;
+      const reduced = reducedMotion();
+      let idx = 0;
+
+      // ---- formulario com as credenciais padrao ja preenchidas ----
+      const user = h("input.input", { id: "login-user", autocomplete: "username", autocapitalize: "none", spellcheck: "false", value: personas[0] ? personas[0].usuario : "" });
+      const pass = h("input.input", { id: "login-pass", type: "password", autocomplete: "current-password", value: meta.senha_demo });
+      const eye = h("button.icon-btn.eye", { type: "button", "aria-label": "Mostrar a senha", "aria-pressed": "false" }, icon("eye"));
+      eye.addEventListener("click", () => {
+        const show = pass.type === "password";
+        pass.type = show ? "text" : "password";
+        eye.setAttribute("aria-pressed", String(show));
+        eye.setAttribute("aria-label", show ? "Esconder a senha" : "Mostrar a senha");
+      });
+      const goLabel = h("span", null, "Entrar");
+      const go = h("button.btn-3d", { type: "submit" }, icon("unlock", "sm"), goLabel);
+      const userCode = h("code", null, user.value);
+      const syncLabel = () => {
+        const p = personas.find((x) => x.usuario === user.value.trim());
+        goLabel.textContent = p ? `Entrar como ${firstName(p.nome)}` : "Entrar";
+      };
+      user.addEventListener("input", syncLabel);
+      syncLabel();
+      const credRow = (label, code, value, field) =>
+        h(
+          "div.cred",
+          null,
+          h("span.cred-k", null, label),
+          code,
+          h("button.icon-btn.sm-btn", { type: "button", "aria-label": `Copiar ${label.toLowerCase()}`, title: `Copiar ${label.toLowerCase()}`, onclick: () => copyText(value(), label, field) }, icon("copy", "sm")),
+        );
       const form = h(
-        "form.manual",
+        "form.login-form",
         {
           onsubmit: (e) => {
             e.preventDefault();
             signIn(user.value.trim(), pass.value, go);
           },
         },
-        h("label.field", null, "Usuário", user),
-        h("label.field", null, "Senha", pass),
+        h("label.field", { for: "login-user" }, "Usuário", user),
+        h("label.field", { for: "login-pass" }, "Senha", h("span.pass-wrap", null, pass, eye)),
         go,
       );
-      const personas = meta.personas.map((p) => {
-        const card = h(
-          "button.persona",
-          { type: "button", "aria-label": `Entrar como ${p.nome}, ${p.cargo}` },
-          h("div.who", null, Z.avatar(p.nome), h("div", null, h("b", null, p.nome), h("span", null, `${p.cargo} · ${p.departamento}`))),
-          p.vinculo === "prestador" ? h("div.row", null, Z.badge("prestador de serviço", "warn", "clock")) : null,
-          h("p.tour", null, p.roteiro || ""),
-          h("span.go", null, `Entrar como ${p.nome.split(" ")[0]}`, icon("chevron", "sm")),
-        );
-        card.addEventListener("click", () => signIn(p.usuario, meta.senha_demo, card));
-        return card;
-      });
-      return h(
-        "div.login",
-        null,
+      const card = h(
+        "section.tilt",
+        { "aria-labelledby": "login-title" },
         h(
-          "section.login-hero",
+          "div.glass",
+          null,
+          h("span.glare", { "aria-hidden": "true" }),
+          emblem(),
+          h("h2", { id: "login-title" }, `Entrar na ${meta.empresa}`),
+          h("p.muted.small", null, "As credenciais padrão já estão preenchidas. É só entrar, ou escolha outra persona no carrossel."),
+          h(
+            "div.demo-creds",
+            null,
+            h("div.demo-creds-head", null, icon("key", "sm"), h("b", null, "Acesso padrão da demonstração")),
+            credRow("Usuário", userCode, () => user.value.trim(), user),
+            credRow("Senha", h("code", null, meta.senha_demo), () => meta.senha_demo, pass),
+          ),
+          form,
+          h("p.faint.small.mfa-hint", null, icon("shield", "sm"), "Ações sensíveis pedem MFA: o código TOTP aparece na própria tela."),
+        ),
+      );
+
+      // ---- carrossel 3D das personas ----
+      const ring = h("div.ring", { role: "group", "aria-label": "Personas da demonstração" });
+      ring.style.setProperty("--step", `${360 / Math.max(1, n)}deg`);
+      const counter = h("span.ring-count", { "aria-live": "polite" });
+      const tourText = h("p.ring-tour", { "aria-live": "polite" });
+      let rot = 0;
+      let dragged = false;
+      const cards = personas.map((p, i) => {
+        const el = h(
+          "button.p3d",
+          { type: "button", tabindex: i === 0 ? 0 : -1, dataset: { hue: String(i % 8) }, "aria-label": `${p.nome}, ${p.cargo}. Persona ${i + 1} de ${n}.` },
+          h("span.p3d-avatar", { "aria-hidden": "true" }, Z.initials(p.nome)),
+          h("b", null, p.nome),
+          h("span.p3d-role", null, p.cargo),
+          h("span.p3d-dept", null, p.departamento),
+          p.vinculo === "prestador" ? Z.badge("prestador", "warn", "clock") : null,
+          h("span.p3d-go", null, "Entrar", icon("chevron", "sm")),
+        );
+        el.style.setProperty("--i", String(i));
+        el.addEventListener("click", () => {
+          if (dragged) return;
+          if (i === idx) signIn(p.usuario, meta.senha_demo, el);
+          else select(i);
+        });
+        return el;
+      });
+      ring.append(...cards);
+      const mod = (v) => ((v % n) + n) % n;
+      const paintRing = () => {
+        ring.style.setProperty("--a", `${-rot * (360 / n)}deg`);
+        cards.forEach((el, i) => {
+          const d = Math.min(Math.abs(i - idx), n - Math.abs(i - idx));
+          el.dataset.d = String(Math.min(d, 3));
+          el.tabIndex = i === idx ? 0 : -1;
+          el.setAttribute("aria-current", i === idx ? "true" : "false");
+        });
+      };
+      function select(i, focus = false) {
+        const target = mod(i);
+        let delta = target - idx;
+        if (delta > n / 2) delta -= n;
+        if (delta < -n / 2) delta += n;
+        rot += delta; // o caminho mais curto: o anel nunca da uma volta inteira a toa
+        idx = target;
+        apply(focus);
+      }
+      function apply(focus) {
+        const p = personas[idx];
+        user.value = p.usuario;
+        userCode.textContent = p.usuario;
+        syncLabel();
+        counter.textContent = `${idx + 1} de ${n} · ${p.nome}`;
+        tourText.textContent = p.roteiro || "";
+        paintRing();
+        if (focus) cards[idx].focus({ preventScroll: true });
+      }
+      ring.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+          e.preventDefault();
+          select(idx + 1, true);
+        } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+          e.preventDefault();
+          select(idx - 1, true);
+        }
+      });
+      const stage = h("div.carousel", null, ring);
+      // arrastar para girar (mouse ou dedo); um toque curto continua sendo clique
+      let startX = 0;
+      let startRot = 0;
+      let pointer = null;
+      stage.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0) return;
+        pointer = e.pointerId;
+        startX = e.clientX;
+        startRot = rot;
+        dragged = false;
+      });
+      stage.addEventListener("pointermove", (e) => {
+        if (pointer !== e.pointerId) return;
+        const dx = e.clientX - startX;
+        if (!dragged && Math.abs(dx) < 8) return;
+        if (!dragged) {
+          dragged = true;
+          stage.classList.add("dragging");
+          stage.setPointerCapture(e.pointerId);
+        }
+        rot = startRot - dx / (cards[0].offsetWidth || 200);
+        ring.style.setProperty("--a", `${-rot * (360 / n)}deg`);
+      });
+      const endDrag = (e) => {
+        if (pointer !== e.pointerId) return;
+        pointer = null;
+        stage.classList.remove("dragging");
+        if (!dragged) return;
+        rot = Math.round(rot);
+        idx = mod(rot);
+        apply(false);
+        setTimeout(() => (dragged = false), 0);
+      };
+      stage.addEventListener("pointerup", endDrag);
+      stage.addEventListener("pointercancel", endDrag);
+      const sizeRing = () => {
+        const cw = cards[0] ? cards[0].offsetWidth : 200;
+        const radius = Math.round(cw / 2 / Math.tan(Math.PI / Math.max(3, n)) + cw * 0.12);
+        stage.style.setProperty("--r", `${radius}px`);
+      };
+
+      // ---- cena, inclinacao do cartao e medidas: so depois de a tela estar no DOM ----
+      const canvas = h("canvas.login-scene", { "aria-hidden": "true" });
+      requestAnimationFrame(() => {
+        if (!ctx.alive) return;
+        sizeRing();
+        select(0);
+        const stop = Z.scene3d ? Z.scene3d(canvas, { reduced }) : () => {};
+        ctx.onLeave(stop);
+        const onResize = () => sizeRing();
+        window.addEventListener("resize", onResize);
+        ctx.onLeave(() => window.removeEventListener("resize", onResize));
+        if (!reduced && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+          let raf = 0;
+          const onMove = (e) => {
+            cancelAnimationFrame(raf);
+            raf = requestAnimationFrame(() => {
+              const r = card.getBoundingClientRect();
+              const dx = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (r.width / 1.2)));
+              const dy = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / (r.height / 1.2)));
+              card.style.setProperty("--ry", `${(dx * 7).toFixed(2)}deg`);
+              card.style.setProperty("--rx", `${(-dy * 6).toFixed(2)}deg`);
+              card.style.setProperty("--gx", `${((dx + 1) * 50).toFixed(1)}%`);
+              card.style.setProperty("--gy", `${((dy + 1) * 50).toFixed(1)}%`);
+            });
+          };
+          const onOut = (e) => {
+            if (e.relatedTarget) return;
+            card.style.setProperty("--ry", "0deg");
+            card.style.setProperty("--rx", "0deg");
+          };
+          window.addEventListener("pointermove", onMove, { passive: true });
+          document.addEventListener("pointerout", onOut);
+          ctx.onLeave(() => {
+            cancelAnimationFrame(raf);
+            window.removeEventListener("pointermove", onMove);
+            document.removeEventListener("pointerout", onOut);
+          });
+        }
+      });
+
+      return h(
+        "div.login3d",
+        null,
+        canvas,
+        h("div.login-vignette", { "aria-hidden": "true" }),
+        h(
+          "header.login-top",
           null,
           h("div.brand", null, Z.logo(), "zehut"),
-          h("h1", null, "Identidade e acesso de ponta a ponta, em tempo real."),
-          h("p.lead", null, "IAM, IGA e PAM no mesmo console: RBAC e ABAC avaliados pelo Cedar a cada clique, pedidos com aprovação em cadeia, segregação de funções, acesso privilegiado just-in-time com sessão gravada e trilha de auditoria encadeada por hash."),
-          h(
-            "div.pillars",
-            null,
-            pillar("shield", "Autorização explicável", "Cada permissão ou negação mostra a política Cedar que decidiu."),
-            pillar("check-circle", "Governança (IGA)", "Catálogo, aprovação gestor → dono → segurança, SoD, revisões e JML."),
-            pillar("key", "Acesso privilegiado (PAM)", "Elevação JIT, MFA, terminal gravado, cofre com rotação e break-glass."),
-            pillar("pulse", "Tudo ao vivo", "Abra em dois navegadores, entre com personas diferentes e veja a outra tela reagir."),
-          ),
-          h(
-            "div.foot",
-            null,
-            h("p", null, meta.aviso),
-            h("p", null, h("a", { href: REPO, target: "_blank", rel: "noopener" }, icon("github", "sm"), " código no GitHub"), ` · versão ${meta.versao}`),
-          ),
+          h("span.spacer"),
+          h("a.chip-btn", { href: REPO, target: "_blank", rel: "noopener" }, icon("github", "sm"), h("span.hide-xs", null, "código no GitHub")),
         ),
         h(
-          "section.login-main",
-          { "aria-label": "Escolha uma persona" },
-          h("div", null, h("h2", null, `Entre como alguém da ${meta.empresa}`), h("p.muted", null, `Cada persona tem um roteiro. A senha de todas é `, h("code", null, meta.senha_demo), ` e o MFA usa um código TOTP mostrado na própria tela.`)),
-          h("div.grid.cards", null, personas),
-          h("details.more", null, h("summary", null, "Entrar com usuário e senha"), h("div.stack", null, form, h("p.faint", null, "Pessoas criadas na tela de admissão (JML) também entram por aqui, com a senha mostrada na criação."))),
+          "div.login-stage",
+          null,
+          h(
+            "section.login-copy",
+            null,
+            h("span.eyebrow", null, "IAM · IGA · PAM · RBAC · ABAC · Cedar"),
+            h("h1", null, "Identidade e acesso ", h("span.grad", null, "de ponta a ponta, em tempo real.")),
+            h("p.lead", null, "Um console de verdade para uma empresa fictícia: cada clique passa pelo Cedar, pedidos seguem aprovação em cadeia, o acesso privilegiado é temporário e gravado, e a trilha de auditoria é encadeada por hash."),
+            h(
+              "div.facets",
+              null,
+              facet("shield", "Autorização explicável", "Toda decisão mostra a política Cedar que decidiu."),
+              facet("check-circle", "Governança (IGA)", "Catálogo, aprovação em cadeia, SoD, revisões e JML."),
+              facet("key", "PAM just-in-time", "Elevação com prazo, MFA, sessão gravada e cofre."),
+              facet("pulse", "Tudo ao vivo", "Duas personas em dois navegadores: uma tela reage à outra."),
+            ),
+          ),
+          card,
         ),
+        h(
+          "section.login-personas",
+          { "aria-labelledby": "personas-title" },
+          h("div.personas-head", null, h("h2", { id: "personas-title" }, "Ou escolha quem você quer ser"), h("p.muted", null, "Cada persona tem um papel e um roteiro. Gire o carrossel (arraste ou use as setas) e clique na pessoa da frente para entrar.")),
+          stage,
+          h(
+            "div.ring-ctrl",
+            null,
+            h("button.icon-btn.round", { type: "button", "aria-label": "Persona anterior", onclick: () => select(idx - 1, true) }, icon("back")),
+            counter,
+            h("button.icon-btn.round", { type: "button", "aria-label": "Próxima persona", onclick: () => select(idx + 1, true) }, icon("chevron")),
+          ),
+          tourText,
+        ),
+        h("footer.login-foot", null, h("p", null, meta.aviso), h("p", null, `zehut ${meta.versao} · `, h("a", { href: REPO, target: "_blank", rel: "noopener" }, "código-fonte"), " · licença MIT")),
       );
     },
   });
 
-  function pillar(ico, title, text) {
-    return h("div.pillar", null, icon(ico), h("div", null, h("b", null, title), h("span", null, text)));
+  function facet(ico, title, text) {
+    return h("div.facet", null, h("span.facet-ico", null, icon(ico)), h("div", null, h("b", null, title), h("span", null, text)));
+  }
+
+  /** O escudo do zehut em 3D: camadas empilhadas em profundidade, girando devagar. */
+  function emblem() {
+    const layers = Array.from({ length: 9 }, (_, i) => {
+      const s = Z.logo();
+      s.classList.add("layer");
+      s.style.setProperty("--z", String(i));
+      return s;
+    });
+    return h("div.emblem", { "aria-hidden": "true" }, h("span.orbit"), h("span.orbit.o2"), h("div.emblem-spin", null, layers));
   }
 
   // ---- painel ---------------------------------------------------------------
@@ -123,10 +353,10 @@
           h(
             "div.stack",
             null,
-            d.roteiro ? h("div.callout", null, icon("info"), h("div", null, h("b", null, "Seu roteiro nesta demonstração"), h("p.muted", null, d.roteiro))) : null,
+            d.roteiro ? h("div.callout", { "data-tour": "roteiro" }, icon("info"), h("div", null, h("b", null, "Seu roteiro nesta demonstração"), h("p.muted", null, d.roteiro))) : null,
             h(
               "div.grid.tiles",
-              null,
+              { "data-tour": "tarefas" },
               taskTile("Pedidos para aprovar", tasks.aprovacoes, "#/aprovacoes"),
               taskTile("Elevações para aprovar", tasks.elevacoes, "#/aprovacoes"),
               taskTile("Revisões de acesso", tasks.revisoes, "#/revisoes"),
@@ -137,7 +367,7 @@
         h("h2", null, "A organização agora"),
         h(
           "div.grid.tiles",
-          null,
+          { "data-tour": "kpis" },
           KPIS.map(([key, label, href, cap, alert]) => {
             const value = d.kpis[key] ?? 0;
             const linked = !cap || Z.can(cap);
@@ -147,7 +377,7 @@
         decisionsChart(d.decisoes),
         h(
           "div.card",
-          null,
+          { "data-tour": "online" },
           h("div.card-head", null, h("div.grow", null, h("h2", null, "Quem está online"), h("p", null, "Sessões web ativas agora. Abra outro navegador com outra persona e ela aparece aqui."))),
           online.length
             ? h(
@@ -182,7 +412,7 @@
     bar.style.width = `${Math.min(100, pts)}%`;
     return h(
       "div.card",
-      null,
+      { "data-tour": "sessao" },
       h("div.card-head", null, h("div.grow", null, h("h2", null, "Sua sessão e seu risco"), h("p", null, "O risco entra no contexto de toda decisão do Cedar; com 80 ou mais quase tudo é negado."))),
       h("div.row", null, h("span.big-num", null, String(pts)), h("div.grow.stack.tight", null, h(`div.meter${meterKind ? "." + meterKind : ""}`, { role: "meter", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": pts, "aria-label": "Pontuação de risco" }, bar), h("span.faint", null, "0 a 100"))),
       risk.fatores.length ? h("ul.stack.tight.small", null, risk.fatores.map((f) => h("li.row", null, h("span.grow", null, f.fator), h("b", null, `+${f.pontos}`)))) : h("p.faint", null, "Nenhum fator de risco agora."),
@@ -266,7 +496,7 @@
     });
     return h(
       "div.card",
-      null,
+      { "data-tour": "decisoes" },
       h(
         "div.card-head",
         null,

@@ -593,6 +593,20 @@
     current = ctx;
     if (Z.onRoute) Z.onRoute(name, def);
     await ctx.refresh(true);
+    if (current !== ctx) return; // a pessoa ja navegou para outra tela
+    for (const fn of renderHooks) {
+      try {
+        fn({ name: def === Z.views[name] ? name : Object.keys(Z.views).find((k) => Z.views[k] === def), params, ctx });
+      } catch (err) {
+        console.error(err);
+      }
+    }
+  };
+  /** Avisa quem precisa saber que uma tela acabou de ser desenhada (o guia, por exemplo). */
+  const renderHooks = new Set();
+  Z.onRender = (fn) => {
+    renderHooks.add(fn);
+    return () => renderHooks.delete(fn);
   };
 
   function makeCtx(def, params, q, main) {

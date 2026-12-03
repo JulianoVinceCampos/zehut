@@ -20,6 +20,8 @@ A empresa (Vértice Pay, uma fintech de pagamentos), as pessoas, as contas e os 
 
 Abra o console em **duas janelas** (uma anônima) ou no computador e no celular. Tudo o que uma persona faz aparece na hora para a outra.
 
+A tela de entrada já traz usuário e senha da demonstração preenchidos; gire o carrossel 3D para escolher outra persona. Depois do login, o **Zé**, o instrutor do zehut, faz um tour guiado do painel. Em qualquer tela, clique nele (ou no **?** da barra do topo) para ver o tour daquela tela ou espalhar balões de dica sobre cada parte.
+
 1. **Ana** (atendimento) pede o papel *Suporte a pagamentos* no catálogo. **Marcos**, o gestor dela, aprova pelo celular; como a aplicação é sensível, o pedido segue para **Diego**, o dono. Ana vê cada etapa andar ao vivo e o acesso aparece no perfil dela na hora.
 2. **Ana** tenta abrir a Plataforma de Pagamentos e o ABAC barra: a tela mostra qual política do Cedar negou e um link para abrir a mesma decisão no simulador.
 3. **Bruno** (SRE) pede elevação ao banco de produção. Carla aprova, o zehut exige MFA, e Bruno abre um terminal gravado: `SELECT` funciona, `DROP TABLE` é barrado pelo filtro antes de chegar ao banco.
