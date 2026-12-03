@@ -45,7 +45,7 @@ zehut = ["web/**/*", "py.typed"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q --cov=zehut --cov-report=term-missing --cov-fail-under=80"
-pythonpath = ["src"]
+pythonpath = ["src", "."]  # "." para os testes importarem tests.conftest
 
 [tool.coverage.run]
 branch = true

@@ -36,6 +36,12 @@ ENV PATH=/opt/zehut/bin:$PATH \
     ZEHUT_CONFIG_DIR=/app/docker \
     ZEHUT_DATA_DIR=/data
 
+# Correcoes de seguranca do Debian publicadas depois da ultima reconstrucao da
+# imagem base (o Trivy do CI barra CRITICAL/HIGH com correcao disponivel).
+RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/*
+
 RUN groupadd --system --gid 10001 zehut \
  && useradd --system --uid 10001 --gid zehut --home-dir /app --shell /usr/sbin/nologin zehut \
  && mkdir -p /data /app \
