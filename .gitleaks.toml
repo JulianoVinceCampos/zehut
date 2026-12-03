@@ -1,0 +1,24 @@
+# gitleaks: regras padrao + duas liberacoes estreitas, ambas publicas de proposito.
+#
+# 1. Sementes TOTP das personas (docker/seed/personas.yaml): a demonstracao
+#    mostra o QR e calcula o codigo no navegador para qualquer visitante
+#    passar pelo MFA. Nao protegem nada fora da demo.
+# 2. A senha de demonstracao das personas, que o README publica.
+#
+# Qualquer outro segredo continua derrubando o CI.
+
+title = "zehut"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "sementes TOTP publicas das personas de demonstracao"
+regexTarget = "line"
+regexes = ['''totp_demo:\s*[A-Z2-7]{32}\b''']
+paths = ['''^docker/seed/personas\.yaml$''']
+condition = "AND"
+
+[[allowlists]]
+description = "senha publica das personas de demonstracao"
+stopwords = ["zehut-2026"]

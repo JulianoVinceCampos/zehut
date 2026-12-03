@@ -1,0 +1,69 @@
+// Esquema Cedar do zehut. Toda politica e validada contra ele antes de entrar
+// em vigor: atributo inexistente, tipo errado ou acao desconhecida sao recusados
+// na hora de salvar, nao descobertos em producao.
+
+// Papeis (RBAC) e grupos de acesso das aplicacoes. Uma pessoa esta "in" um
+// Papel quando o recebeu, e "in" o GrupoAplicacao de toda aplicacao onde tem
+// algum direito.
+entity Papel;
+entity GrupoAplicacao;
+
+entity Usuario in [Papel, GrupoAplicacao] = {
+  departamento: String,
+  cargo: String,
+  nivel_acesso: Long,   // 1 publica, 2 interna, 3 confidencial, 4 restrita
+  vinculo: String,      // "empregado" | "prestador"
+  situacao: String,     // "ativo" | "afastado" | "desligado"
+  local: String,
+  gestor: String,
+};
+
+entity Aplicacao = {
+  departamento: String,
+  sensibilidade: Long,
+  ambiente: String,     // "producao" | "homologacao"
+  dono: String,
+  grupo_acesso: GrupoAplicacao,
+};
+
+entity AlvoPrivilegiado = {
+  departamento: String,
+  sensibilidade: Long,
+  ambiente: String,
+  tipo: String,         // "sql" | "shell"
+  dono: String,
+};
+
+// O proprio console. Acoes administrativas usam este recurso.
+entity Console;
+
+// Contexto de cada pedido de autorizacao, montado pelo servidor a partir da
+// sessao real: MFA, horario em America/Sao_Paulo, dispositivo pelo User-Agent,
+// rede pelo IP de origem e o risco calculado da sessao.
+type Contexto = {
+  mfa: Bool,
+  mfa_idade_min: Long,
+  hora: Long,            // 0..23
+  dia_semana: Long,      // 1 segunda .. 7 domingo
+  dispositivo: String,   // "desktop" | "celular"
+  rede: String,          // "corporativa" | "externa"
+  risco: Long,           // 0..100
+  elevacao_ativa: Bool,
+  nivel_elevacao: String, // "" | "leitura" | "admin"
+  duracao_min: Long,
+  designado: Bool,        // o fluxo designou esta pessoa para esta etapa
+  proprio_beneficiario: Bool,
+};
+
+action "ver_painel", "ver_catalogo", "solicitar_acesso", "ver_identidades",
+       "aprovar_solicitacao", "revisar_acesso", "gerenciar_campanhas",
+       "executar_jml", "reconciliar_contas", "gerenciar_politicas",
+       "ver_auditoria", "monitorar_sessoes", "encerrar_sessao", "restaurar_demo"
+  appliesTo { principal: [Usuario], resource: [Console], context: Contexto };
+
+action "acessar_aplicacao"
+  appliesTo { principal: [Usuario], resource: [Aplicacao], context: Contexto };
+
+action "solicitar_elevacao", "aprovar_elevacao", "autoaprovar_elevacao",
+       "conectar", "retirar_segredo", "break_glass"
+  appliesTo { principal: [Usuario], resource: [AlvoPrivilegiado], context: Contexto };

@@ -1,0 +1,60 @@
+# Acesso privilegiado (PAM): alvos, contas guardadas no cofre e filtros de
+# comando.
+#
+# tipo sql:   banco SQLite com dados ficticios. As consultas rodam de verdade;
+#             no nivel "leitura" o proprio SQLite recusa escrita (authorizer),
+#             no nivel "admin" a sessao escreve numa copia so dela.
+# tipo shell: host simulado no perfil de demonstracao (o resto do fluxo, de
+#             aprovacao, gravacao e encerramento, e o mesmo).
+# dono: quem aprova a elevacao.
+alvos:
+  - id: db-pagamentos-prod
+    nome: Banco de pagamentos (produção)
+    tipo: sql
+    ambiente: producao
+    sensibilidade: 4
+    departamento: sre
+    dono: carla.mendes
+    host: pg-pagamentos-prod.vertice.example
+    duracao_maxima_min: 60
+    contas:
+      - { id: dba-pagamentos-prod, conta: dba_pagamentos }
+
+  - id: db-pagamentos-hml
+    nome: Banco de pagamentos (homologação)
+    tipo: sql
+    ambiente: homologacao
+    sensibilidade: 2
+    departamento: engenharia
+    dono: paula.souza
+    host: pg-pagamentos-hml.vertice.example
+    duracao_maxima_min: 120
+    contas:
+      - { id: dba-pagamentos-hml, conta: dba_hml }
+
+  - id: srv-pagamentos-01
+    nome: Servidor pagamentos-01 (produção)
+    tipo: shell
+    ambiente: producao
+    sensibilidade: 4
+    departamento: sre
+    dono: carla.mendes
+    host: pagamentos-01.prod.vertice.example
+    duracao_maxima_min: 60
+    contas:
+      - { id: root-pagamentos-01, conta: root }
+
+# Duracoes que a tela oferece. O teto de cada alvo vale por cima disto.
+duracoes_min: [15, 30, 60, 120]
+
+# Bloqueados em qualquer nivel, inclusive admin. Cada bloqueio vira alerta.
+filtros_de_comando:
+  - { padrao: '(?i)\bdrop\s+(table|database|schema)\b', motivo: Remoção de estrutura de banco }
+  - { padrao: '(?i)\btruncate\b', motivo: Esvaziamento de tabela }
+  - { padrao: '(?i)\bdelete\s+from\s+[\w."]+\s*;?\s*$', motivo: DELETE sem WHERE }
+  - { padrao: '(?is)\bupdate\s+[\w."]+\s+set\b(?!.*\bwhere\b)', motivo: UPDATE sem WHERE }
+  - { padrao: 'rm\s+-[a-zA-Z]*[rf][a-zA-Z]*\s+/(\s|$|\*)', motivo: Remoção recursiva da raiz }
+  - { padrao: '(?i)\b(mkfs|shutdown|reboot|halt|poweroff)\b', motivo: Comando destrutivo de host }
+  - { padrao: '\bdd\s+if=', motivo: Escrita direta em disco }
+  - { padrao: ':\(\)\s*\{', motivo: Fork bomb }
+  - { padrao: '/etc/shadow', motivo: Leitura de hashes de senha }

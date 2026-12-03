@@ -1,0 +1,80 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zehut"
+version = "0.1.0"
+description = "Identidade e acesso de ponta a ponta: IAM, IGA e PAM com RBAC e ABAC avaliados por Cedar, tudo em tempo real e com trilha de auditoria encadeada."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "Juliano Vince de Campos" }]
+keywords = ["iam", "iga", "pam", "rbac", "abac", "cedar", "zero-trust", "identity", "access-governance"]
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn>=0.30",
+  "cedarpy>=4.1",
+  "cryptography>=43",
+  "PyYAML>=6.0",
+  "SQLAlchemy>=2.0",
+  "segno>=1.6",
+  "tzdata>=2024.1",
+]
+
+[project.optional-dependencies]
+postgres = ["psycopg[binary]>=3.2"]
+dev = [
+  "pytest>=8",
+  "pytest-cov>=5",
+  "httpx>=0.27",
+  "ruff>=0.8",
+  "mypy>=1.13",
+  "types-PyYAML",
+]
+
+[project.scripts]
+zehut = "zehut.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+zehut = ["web/**/*", "py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --cov=zehut --cov-report=term-missing --cov-fail-under=80"
+pythonpath = ["src"]
+
+[tool.coverage.run]
+branch = true
+source = ["zehut"]
+omit = ["src/zehut/__main__.py"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "C4", "S"]
+ignore = ["S101", "E501"]  # comprimento de linha fica com o ruff format
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Body", "fastapi.Header"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106", "S108", "S311"]
+# o smoke so abre URLs http(s), conferidas na partida
+"scripts/**" = ["S310"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+mypy_path = "src"
+files = ["src"]
+
+[[tool.mypy.overrides]]
+module = ["cedarpy", "cedarpy.*", "segno"]
+ignore_missing_imports = true

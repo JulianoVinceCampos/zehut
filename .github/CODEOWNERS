@@ -1,0 +1,13 @@
+# Donos por area (o GitHub pede revisao deles nos PRs que mexem ali).
+
+*                       @JulianoVinceCampos
+
+# Politicas Cedar e dados padrao: mudam quem pode o que
+/docker/                @JulianoVinceCampos
+/src/zehut/authz.py     @JulianoVinceCampos
+/src/zehut/security.py  @JulianoVinceCampos
+
+# Cadeia de suprimentos e CI
+/.github/               @JulianoVinceCampos
+/Dockerfile             @JulianoVinceCampos
+/.gitleaks.toml         @JulianoVinceCampos

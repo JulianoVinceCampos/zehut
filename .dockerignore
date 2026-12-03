@@ -1,0 +1,30 @@
+# A imagem leva src/, docker/, pyproject.toml, README.md, LICENSE e
+# requirements.txt. O resto fica de fora (menor contexto, nada de segredo local).
+.git
+.github
+.claude
+.venv
+venv
+.data
+.env
+.env.*
+!.env.example
+.pytest_cache
+.mypy_cache
+.ruff_cache
+**/__pycache__
+*.egg-info
+build
+dist
+htmlcov
+.coverage
+coverage.xml
+sbom*.json
+tests
+docs
+scripts
+Makefile
+docker-compose.yml
+render.yaml
+*.sqlite
+*.sqlite-*

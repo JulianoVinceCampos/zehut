@@ -1,0 +1,97 @@
+# Papeis (RBAC). Cada papel agrupa direitos e vira uma entidade Papel no Cedar:
+# quem recebe o papel passa a estar "in Papel::<id>" nas politicas.
+#
+# nascimento define o acesso de nascimento (birthright), concedido e removido
+# sozinho pelo ciclo de vida:
+#   todos: true             todo colaborador ativo
+#   departamentos: [...]    quem e de um desses departamentos
+#   tem_subordinados: true  quem e gestor de alguem
+# solicitavel: true coloca o papel no catalogo de pedidos.
+papeis:
+  - id: colaborador
+    nome: Colaborador
+    descricao: Base de todo colaborador ativo. Vê o painel e o catálogo e pode pedir acesso.
+    tipo: negocio
+    nascimento: { todos: true }
+
+  - id: gestor
+    nome: Gestor de pessoas
+    descricao: Dado a quem tem subordinados. Aprova pedidos e revisa o acesso da equipe.
+    tipo: negocio
+    nascimento: { tem_subordinados: true }
+
+  - id: atendimento
+    nome: Atendimento ao cliente
+    descricao: Consulta e edita clientes no CRM.
+    tipo: negocio
+    direitos: [crm:consultar-cliente, crm:editar-cliente]
+    nascimento: { departamentos: [atendimento] }
+
+  - id: desenvolvedor
+    nome: Desenvolvedor
+    descricao: Acesso ao código e leitura das transações para depuração.
+    tipo: negocio
+    direitos: [github:membro]
+    nascimento: { departamentos: [engenharia] }
+
+  - id: sre
+    nome: SRE
+    descricao: Leitura da conta de produção e acesso ao código.
+    tipo: tecnico
+    direitos: [github:membro, aws-producao:leitura]
+    nascimento: { departamentos: [sre] }
+
+  - id: analista-financeiro
+    nome: Analista financeiro
+    descricao: Lança notas e concilia extratos.
+    tipo: negocio
+    direitos: [erp-financeiro:lancar-nota, erp-financeiro:conciliacao-bancaria]
+    nascimento: { departamentos: [financeiro] }
+
+  - id: analista-rh
+    nome: Analista de pessoas
+    descricao: Consulta a folha.
+    tipo: negocio
+    direitos: [rh-folha:consultar-folha]
+    nascimento: { departamentos: [rh] }
+
+  - id: auditor
+    nome: Auditor
+    descricao: Lê identidades, a trilha de auditoria e as sessões gravadas, sem alterar nada.
+    tipo: tecnico
+    direitos: [console-zehut:auditor-leitura]
+    nascimento: { departamentos: [auditoria] }
+
+  - id: admin-iam
+    nome: Administrador de IAM
+    descricao: Opera o console inteiro, incluindo políticas, campanhas, ciclo de vida e sessões.
+    tipo: tecnico
+    direitos: [console-zehut:admin-iam]
+    solicitavel: true
+
+  - id: plantonista
+    nome: Plantonista (break-glass)
+    descricao: Pode abrir acesso de emergência a produção sem aprovação prévia, com alerta e revisão depois.
+    tipo: tecnico
+    solicitavel: true
+
+  - id: aprovador-pagamentos
+    nome: Aprovador de pagamentos
+    descricao: Aprova pagamentos a fornecedores no ERP.
+    tipo: negocio
+    direitos: [erp-financeiro:aprovar-pagamento]
+    solicitavel: true
+
+  - id: operador-aws
+    nome: Operador AWS de produção
+    descricao: PowerUser na conta de produção.
+    tipo: tecnico
+    direitos: [aws-producao:operador]
+    solicitavel: true
+
+  - id: suporte-pagamentos
+    nome: Suporte a pagamentos
+    descricao: Consulta transações e faz estornos.
+    tipo: negocio
+    direitos: [pagamentos:consultar-transacoes, pagamentos:estornar-transacao]
+    solicitavel: true

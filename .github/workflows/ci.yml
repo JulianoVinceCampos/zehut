@@ -1,0 +1,270 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # Execucoes superadas de PR sao canceladas; todo commit na main e verificado ate o fim.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PYTHON_VERSION: "3.12"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  PIP_NO_INPUT: "1"
+  GITLEAKS_VERSION: 8.30.1
+
+jobs:
+  lint:
+    name: lint (ruff, mypy, make)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: python -m pip install -r requirements-dev.txt && python -m pip install --no-deps -e .
+      - run: ruff check --output-format=github src tests scripts
+      - run: ruff format --check --diff src tests scripts
+      - run: mypy
+      - name: Makefile le e lista os alvos
+        run: make help
+
+  test:
+    name: test (python ${{ matrix.python-version }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: python -m pip install -r requirements-dev.txt && python -m pip install --no-deps -e .
+      - name: Configuracao padrao (docker/) valida
+        run: ZEHUT_DATA_DIR="$RUNNER_TEMP/check" python -m zehut check
+      - run: pytest --cov-report=xml:coverage.xml --junitxml=junit.xml
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.python-version == '3.12'
+        with:
+          name: coverage
+          path: |
+            coverage.xml
+            junit.xml
+          if-no-files-found: warn
+          retention-days: 14
+
+  e2e:
+    name: e2e sem Docker (make serve + smoke)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: python -m pip install -r requirements.txt && python -m pip install --no-deps .
+      - name: Sobe o servidor e roda o teste de ponta a ponta
+        env:
+          ZEHUT_DATA_DIR: ${{ runner.temp }}/zehut
+          PORT: "8080"
+        run: |
+          set -euo pipefail
+          python -m zehut serve > "$RUNNER_TEMP/server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          python scripts/smoke.py http://127.0.0.1:8080 || { cat "$RUNNER_TEMP/server.log"; exit 1; }
+          python -m zehut verify-audit
+
+  pip-audit:
+    name: pip-audit (dependencias fixadas)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: python -m pip install pip-audit
+      - run: pip-audit -r requirements-dev.txt --strict --desc on
+
+  gitleaks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # um segredo apagado num commit posterior continua no historico
+          persist-credentials: false
+      - name: Instala o gitleaks (checksum conferido)
+        run: |
+          set -euo pipefail
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "$base/$tarball"
+          curl -fsSLO "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          grep " ${tarball}\$" "gitleaks_${GITLEAKS_VERSION}_checksums.txt" | sha256sum --check --strict
+          tar -xzf "$tarball" gitleaks
+          sudo install -m 0755 gitleaks /usr/local/bin/gitleaks
+      # O CLI varre todos os commits (a action quebra no primeiro push: o commit raiz nao tem pai).
+      # .gitleaks.toml libera so as sementes TOTP publicas das personas e a senha de demonstracao.
+      - name: Varre todo o historico
+        run: gitleaks git --redact --verbose --no-banner .
+
+  docker:
+    name: imagem (build, smoke endurecido, Trivy, SBOM)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      IMAGE: zehut:ci
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          push: false
+          tags: ${{ env.IMAGE }}
+          build-args: |
+            VERSION=ci-${{ github.sha }}
+            REVISION=${{ github.sha }}
+          cache-from: type=gha,scope=image
+          cache-to: type=gha,mode=max,scope=image
+      - name: Smoke (sem root, raiz so leitura, sem capacidades)
+        run: |
+          set -euo pipefail
+          test "$(docker image inspect -f '{{.Config.User}}' "$IMAGE")" = "10001:10001"
+          docker run -d --name zehut-smoke \
+            --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges -v /data \
+            -p 127.0.0.1:8080:8080 "$IMAGE"
+          python3 scripts/smoke.py http://127.0.0.1:8080 || { docker logs zehut-smoke; exit 1; }
+          for _ in $(seq 1 30); do
+            status=$(docker inspect -f '{{.State.Health.Status}}' zehut-smoke)
+            [ "$status" = healthy ] && break
+            sleep 2
+          done
+          test "$status" = healthy
+          docker exec zehut-smoke zehut verify-audit
+      - name: Limpeza do smoke
+        if: always()
+        run: docker rm -f -v zehut-smoke >/dev/null 2>&1 || true
+      - name: Trivy na imagem (CRITICAL/HIGH com correcao derrubam o build)
+        # Fixado por SHA: uma tag pode ser movida.
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH
+      - name: SBOM (SPDX)
+        uses: anchore/sbom-action@v0
+        with:
+          image: ${{ env.IMAGE }}
+          format: spdx-json
+          output-file: sbom.spdx.json
+          artifact-name: sbom.spdx.json
+          upload-release-assets: false
+
+  compose:
+    name: docker compose up (o caminho de quem clona)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: docker compose up --wait
+        run: docker compose up -d --build --wait --wait-timeout 180
+      - name: Smoke contra o compose
+        run: python3 scripts/smoke.py http://127.0.0.1:8080 || { docker compose logs; exit 1; }
+      - name: Restaurar recarrega docker/ montada
+        run: |
+          set -euo pipefail
+          docker compose exec -T zehut zehut seed --reset
+          docker compose restart zehut
+          docker compose up -d --wait --wait-timeout 120
+          python3 scripts/smoke.py http://127.0.0.1:8080
+      - name: Limpeza
+        if: always()
+        run: docker compose down -v
+
+  iac-scan:
+    name: IaC (Trivy config no Dockerfile)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Trivy config (SARIF, todos os achados)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: config
+          scan-ref: .
+          format: sarif
+          output: trivy-iac.sarif
+          exit-code: "0"
+      - name: Envia para code scanning
+        # PR de fork recebe token so leitura; o gate abaixo roda mesmo assim.
+        if: >-
+          always() &&
+          (github.event_name != 'pull_request' ||
+           github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy-iac.sarif
+          category: trivy-iac
+      - name: Trivy config gate (CRITICAL/HIGH)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: config
+          scan-ref: .
+          format: table
+          exit-code: "1"
+          severity: CRITICAL,HIGH
+
+  # Unico check obrigatorio para a protecao de branch.
+  ci-ok:
+    if: always()
+    needs: [lint, test, e2e, pip-audit, gitleaks, docker, compose, iac-scan]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Todos os jobs passaram
+        run: |
+          if [[ "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}" == "true" ]]; then
+            echo "::error::pelo menos um job obrigatorio nao passou"
+            exit 1
+          fi

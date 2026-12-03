@@ -1,0 +1,44 @@
+# zehut em um comando:  docker compose up --build
+# Abre em http://localhost:8080 (ou a porta de ZEHUT_PORT no .env).
+#
+# A pasta ./docker (pessoas, papeis, politicas Cedar, alvos do PAM) entra
+# montada so para leitura: edite um YAML ou uma politica e use "Restaurar
+# demonstracao" no menu da conta (ou `make reset`) para recarregar.
+# O estado (banco SQLite, chaves, alvos simulados) fica no volume zehut-data.
+
+name: zehut
+
+services:
+  zehut:
+    build:
+      context: .
+      args:
+        VERSION: ${ZEHUT_VERSION:-local}
+    image: zehut:local
+    restart: unless-stopped
+    ports:
+      # 127.0.0.1 por padrao. Para abrir no celular pela rede local, ZEHUT_BIND=0.0.0.0.
+      - "${ZEHUT_BIND:-127.0.0.1}:${ZEHUT_PORT:-8080}:8080"
+    environment:
+      ZEHUT_SIGNING_KEY: ${ZEHUT_SIGNING_KEY:-}
+      ZEHUT_MASTER_KEY: ${ZEHUT_MASTER_KEY:-}
+      ZEHUT_DEMO_PASSWORD: ${ZEHUT_DEMO_PASSWORD:-}
+      ZEHUT_SESSION_TTL: ${ZEHUT_SESSION_TTL:-7200}
+      ZEHUT_SECURE_COOKIES: ${ZEHUT_SECURE_COOKIES:-false}
+      ZEHUT_TRUST_PROXY: ${ZEHUT_TRUST_PROXY:-false}
+      ZEHUT_AUTO_RESET_HOURS: ${ZEHUT_AUTO_RESET_HOURS:-0}
+      ZEHUT_RESET_ON_BOOT: ${ZEHUT_RESET_ON_BOOT:-false}
+    volumes:
+      - ./docker:/app/docker:ro
+      - zehut-data:/data
+    # Endurecimento: raiz so leitura, sem capacidades, sem escalar privilegio.
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
+    mem_limit: 512m
+
+volumes:
+  zehut-data:

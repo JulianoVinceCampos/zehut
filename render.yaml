@@ -1,0 +1,32 @@
+# Blueprint do Render: demonstracao publica no plano gratuito.
+# New > Blueprint > aponte para este repositorio. Nada a preencher: as chaves
+# sao geradas pelo Render e a configuracao padrao vem de docker/ dentro da imagem.
+#
+# O plano gratuito dorme apos 15 min sem visitas e nao tem disco persistente:
+# cada subida comeca da configuracao padrao, que e exatamente o que uma
+# demonstracao aberta precisa. A restauracao automatica a cada 6 h desfaz o
+# que os visitantes mudaram enquanto a instancia fica acordada.
+
+services:
+  - type: web
+    name: zehut
+    runtime: docker
+    plan: free
+    region: virginia
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: ZEHUT_SIGNING_KEY
+        generateValue: true
+      - key: ZEHUT_MASTER_KEY
+        generateValue: true
+      - key: ZEHUT_SECURE_COOKIES
+        value: "true"
+      - key: ZEHUT_TRUST_PROXY
+        value: "true"
+      - key: ZEHUT_AUTO_RESET_HOURS
+        value: "6"
+      - key: ZEHUT_RESET_ON_BOOT
+        value: "true"

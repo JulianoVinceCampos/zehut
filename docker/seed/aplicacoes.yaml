@@ -1,0 +1,91 @@
+# Aplicacoes protegidas e os direitos (entitlements) de cada uma. Um direito e
+# referenciado no resto do seed como "<aplicacao>:<direito>".
+#
+# sensibilidade segue a mesma escala do nivel_acesso das pessoas (1 a 4).
+# privilegiado: true marca o direito para revisao prioritaria e exige
+#   aprovacao do dono da aplicacao, alem do gestor.
+# risco: 1 a 5, entra no calculo de risco do pedido.
+aplicacoes:
+  - id: pagamentos
+    nome: Plataforma de Pagamentos
+    descricao: Processa as transações dos clientes, estornos e taxas.
+    dono: diego.alves
+    departamento: engenharia
+    sensibilidade: 4
+    ambiente: producao
+    direitos:
+      - { id: consultar-transacoes, nome: Consultar transações, risco: 2 }
+      - { id: estornar-transacao, nome: Estornar transação, privilegiado: true, risco: 4 }
+      - { id: configurar-taxas, nome: Configurar taxas, privilegiado: true, risco: 5 }
+
+  - id: erp-financeiro
+    nome: ERP Financeiro
+    descricao: Contas a pagar, fornecedores e conciliação bancária.
+    dono: helena.campos
+    departamento: financeiro
+    sensibilidade: 3
+    ambiente: producao
+    direitos:
+      - { id: lancar-nota, nome: Lançar nota fiscal, risco: 2 }
+      - { id: conciliacao-bancaria, nome: Conciliação bancária, risco: 2 }
+      - { id: criar-fornecedor, nome: Cadastrar fornecedor, risco: 3 }
+      - { id: aprovar-pagamento, nome: Aprovar pagamento, privilegiado: true, risco: 5 }
+
+  - id: crm
+    nome: CRM de Atendimento
+    descricao: Cadastro e histórico de clientes usado pelo atendimento.
+    dono: marcos.teixeira
+    departamento: atendimento
+    sensibilidade: 2
+    ambiente: producao
+    direitos:
+      - { id: consultar-cliente, nome: Consultar cliente, risco: 1 }
+      - { id: editar-cliente, nome: Editar cliente, risco: 2 }
+      - { id: exportar-base, nome: Exportar base de clientes, privilegiado: true, risco: 4 }
+
+  - id: rh-folha
+    nome: Folha de Pagamento
+    descricao: Salários, benefícios e fechamento da folha.
+    dono: larissa.dias
+    departamento: rh
+    sensibilidade: 4
+    ambiente: producao
+    direitos:
+      - { id: consultar-folha, nome: Consultar folha, risco: 3 }
+      - { id: alterar-salario, nome: Alterar salário, privilegiado: true, risco: 5 }
+      - { id: aprovar-folha, nome: Aprovar fechamento da folha, privilegiado: true, risco: 5 }
+
+  - id: github
+    nome: GitHub (organização)
+    descricao: Código-fonte e pipelines.
+    dono: paula.souza
+    departamento: engenharia
+    sensibilidade: 3
+    ambiente: producao
+    direitos:
+      - { id: membro, nome: Membro, risco: 1 }
+      - { id: mantenedor, nome: Mantenedor de repositório, privilegiado: true, risco: 3 }
+      - { id: admin-org, nome: Administrador da organização, privilegiado: true, risco: 5 }
+
+  - id: aws-producao
+    nome: AWS (conta de produção)
+    descricao: Conta de nuvem onde rodam os serviços de produção.
+    dono: carla.mendes
+    departamento: sre
+    sensibilidade: 4
+    ambiente: producao
+    direitos:
+      - { id: leitura, nome: ReadOnlyAccess, risco: 2 }
+      - { id: operador, nome: PowerUserAccess, privilegiado: true, risco: 4 }
+      - { id: admin, nome: AdministratorAccess, privilegiado: true, risco: 5 }
+
+  - id: console-zehut
+    nome: Console Zehut (IAM)
+    descricao: Este console. Os papéis de administração e auditoria dão os direitos abaixo.
+    dono: ursula.fontes
+    departamento: seguranca
+    sensibilidade: 4
+    ambiente: producao
+    direitos:
+      - { id: admin-iam, nome: Administração de IAM, privilegiado: true, risco: 5 }
+      - { id: auditor-leitura, nome: Auditoria somente leitura, risco: 2 }

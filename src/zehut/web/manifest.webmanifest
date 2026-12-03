@@ -1,0 +1,15 @@
+{
+  "name": "zehut · identidade e acesso",
+  "short_name": "zehut",
+  "description": "IAM, IGA e PAM com RBAC e ABAC (Cedar) em tempo real. Demonstração com empresa fictícia.",
+  "lang": "pt-BR",
+  "start_url": "/#/painel",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
+  "icons": [
+    { "src": "/static/icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/static/icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

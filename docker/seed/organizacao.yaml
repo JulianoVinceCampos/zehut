@@ -1,0 +1,29 @@
+# Organizacao ficticia usada pela demonstracao. Nenhuma pessoa, conta ou dado
+# destes arquivos existe fora do zehut. O dominio .example e reservado (RFC 2606)
+# justamente para isso: nenhum e-mail daqui chega a lugar nenhum.
+empresa:
+  nome: Vértice Pay
+  aviso: Empresa fictícia criada para a demonstração. Pessoas, contas e dados são sintéticos.
+  dominio_email: vertice.example
+  fuso_horario: America/Sao_Paulo
+  # Faixas tratadas como rede corporativa no contexto ABAC (atributo "rede").
+  # O resto da internet entra como "externa" e soma pontos no risco da sessao.
+  redes_corporativas:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - ::1/128
+  horario_comercial:
+    inicio: 8
+    fim: 19
+
+departamentos:
+  - { id: engenharia, nome: Engenharia }
+  - { id: sre, nome: SRE e Plataforma }
+  - { id: financeiro, nome: Financeiro }
+  - { id: atendimento, nome: Atendimento }
+  - { id: seguranca, nome: Segurança da Informação }
+  - { id: rh, nome: Pessoas (RH) }
+  - { id: auditoria, nome: Auditoria Interna }
+  - { id: comercial, nome: Comercial }

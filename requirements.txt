@@ -1,0 +1,10 @@
+# Dependencias de runtime fixadas. O Dockerfile instala exatamente isto, e o
+# pip-audit do CI verifica exatamente isto.
+fastapi==0.165.1
+uvicorn==0.55.0
+cedarpy==4.12.2
+cryptography==51.0.0
+PyYAML==6.0.4
+SQLAlchemy==2.1.9
+segno==1.6.6
+tzdata==2026.6

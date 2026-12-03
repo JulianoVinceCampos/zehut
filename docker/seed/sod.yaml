@@ -1,0 +1,33 @@
+# Segregacao de funcoes (SoD). Uma pessoa nao pode reunir um direito do lado_a
+# e um do lado_b ao mesmo tempo. O zehut checa isto em dois momentos:
+#   preventivo: no pedido de acesso (o pedido ganha uma etapa de aprovacao da
+#               Seguranca e mostra o conflito antes de alguem aprovar);
+#   detectivo:  sobre os acessos que ja existem (tela SoD e campanhas).
+regras:
+  - id: sod-fornecedor-pagamento
+    nome: Cadastrar fornecedor e aprovar pagamento
+    severidade: alta
+    lado_a: ["erp-financeiro:criar-fornecedor"]
+    lado_b: ["erp-financeiro:aprovar-pagamento"]
+    risco: A mesma pessoa cria um fornecedor fictício e aprova o pagamento para ele.
+
+  - id: sod-folha
+    nome: Alterar salário e aprovar a folha
+    severidade: alta
+    lado_a: ["rh-folha:alterar-salario"]
+    lado_b: ["rh-folha:aprovar-folha"]
+    risco: Aumento indevido aprovado pela própria pessoa que o lançou.
+
+  - id: sod-taxa-estorno
+    nome: Configurar taxas e estornar transações
+    severidade: media
+    lado_a: ["pagamentos:configurar-taxas"]
+    lado_b: ["pagamentos:estornar-transacao"]
+    risco: Mudança de taxa seguida de estorno encobre desvio de valores.
+
+  - id: sod-codigo-producao
+    nome: Administrar o código e administrar produção
+    severidade: media
+    lado_a: ["github:admin-org"]
+    lado_b: ["aws-producao:admin"]
+    risco: Quem controla o pipeline e a conta de produção publica qualquer coisa sem revisão.

@@ -1,0 +1,43 @@
+# Pessoas com login no console de demonstracao. A senha e a mesma para todas
+# (sobrescreva com ZEHUT_DEMO_PASSWORD). A verificacao e real: scrypt no
+# servidor, sessao em cookie HttpOnly.
+#
+# totp_demo e a semente do segundo fator (RFC 6238). Na demonstracao ela e
+# publica de proposito, para qualquer visitante conseguir passar pelo MFA: a
+# tela de login mostra o QR para o app autenticador e calcula o codigo no
+# navegador. Em producao, cada pessoa cadastra a propria semente e ela nunca
+# sai do servidor.
+senha_demo: zehut-2026
+
+personas:
+  - usuario: ana.ribeiro
+    roteiro: Peça o papel Suporte a pagamentos no catálogo e acompanhe ao vivo o Marcos (gestor) e o Diego (dono) aprovarem. Antes disso, tente abrir a Plataforma de Pagamentos e veja o ABAC barrar.
+    totp_demo: L4VGVVA3QLS2VLKVRQMWH75SE6GSO7JS
+
+  - usuario: marcos.teixeira
+    roteiro: Gestor da Ana no Atendimento. Aprova os pedidos da equipe e revisa o acesso dela nas campanhas.
+    totp_demo: 5HCHHDHJSQYEE4F5EKEKVQN4Q3IJDGQL
+
+  - usuario: bruno.costa
+    roteiro: Peça elevação ao banco de produção, valide o MFA e abra a sessão gravada. Como plantonista, teste o break-glass.
+    totp_demo: AAGE6QZ7WMIZFOYJN6QK2HCP3QH6J62D
+
+  - usuario: carla.mendes
+    roteiro: Gestora do Bruno e dona dos alvos de produção. Aprova elevações e pedidos da equipe pelo celular.
+    totp_demo: ITWTCCYU3FYDYXLVDTOBHOHVCE5F2HOH
+
+  - usuario: diego.alves
+    roteiro: Dono da Plataforma de Pagamentos. Aprova a etapa de dono nos pedidos de direitos privilegiados.
+    totp_demo: WFB4BMXUU6XQMIDKR6GH6UC4Y7T6SOGM
+
+  - usuario: elisa.rocha
+    roteiro: Administradora de IAM. Edita políticas Cedar, abre campanhas de revisão, roda admissão e desligamento e encerra sessões privilegiadas.
+    totp_demo: OQ2OP7KJDMD7GHHIGIELO3CQE2WMZD42
+
+  - usuario: fabio.lima
+    roteiro: Auditor. Verifica a integridade da trilha, assiste sessões gravadas e consulta quem tem acesso a quê.
+    totp_demo: XG22TB5WZ7PYC4SLYQK7S5OIMHAUHVAH
+
+  - usuario: gustavo.nunes
+    roteiro: Prestador de serviço. Pede elevação em homologação (aprovada sozinha pela política) e veja a guarda de horário em produção.
+    totp_demo: YKMYX24L2RCPDVDHVTT4AO6GWCKBVICE

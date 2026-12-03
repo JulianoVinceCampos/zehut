@@ -1,0 +1,47 @@
+# Acessos alem do nascimento, como estavam no dia em que o zehut foi ligado.
+# Alguns estao errados de proposito: a governanca precisa ter o que achar.
+#
+# Use "papel" ou "direito" (nunca os dois). protegido: true impede que uma
+# revisao ou um desligamento na demonstracao publica remova um acesso de que
+# as personas dependem para mostrar o fluxo.
+atribuicoes:
+  # Administracao do proprio console
+  - { identidade: elisa.rocha, papel: admin-iam, protegido: true, motivo: Administradora de IAM }
+  - { identidade: ursula.fontes, papel: admin-iam, protegido: true, motivo: CISO }
+  - { identidade: fabio.lima, papel: auditor, protegido: true, motivo: Auditoria interna }
+
+  # Plantao
+  - { identidade: bruno.costa, papel: plantonista, protegido: true, motivo: Escala de plantão de dezembro }
+  - { identidade: otavio.barros, papel: plantonista, motivo: Escala de plantão de novembro, nunca removida }
+
+  # Acessos legitimos
+  - { identidade: bruno.costa, direito: "github:mantenedor", motivo: Mantém os repositórios de infraestrutura }
+  - { identidade: helena.campos, papel: aprovador-pagamentos, motivo: Diretora financeira }
+  - { identidade: diego.alves, direito: "pagamentos:configurar-taxas", motivo: Dono do produto }
+  - { identidade: diego.alves, direito: "pagamentos:consultar-transacoes", motivo: Dono do produto }
+  - { identidade: julia.martins, direito: "erp-financeiro:criar-fornecedor", motivo: Cadastro de fornecedores }
+  - { identidade: kleber.moura, direito: "rh-folha:alterar-salario", motivo: Analista de folha }
+  - { identidade: larissa.dias, direito: "rh-folha:aprovar-folha", motivo: Gerente de pessoas }
+  - { identidade: sabrina.lopes, direito: "crm:consultar-cliente", motivo: Consulta a carteira }
+
+  # RBAC concede, ABAC barra: a Ana tem o direito, mas o nivel de acesso dela (2)
+  # nao alcanca a sensibilidade da plataforma de pagamentos (4).
+  - { identidade: ana.ribeiro, direito: "pagamentos:consultar-transacoes", motivo: Atendimento consulta status de pagamento }
+
+  # Conflito de segregacao de funcoes: cadastra fornecedor e aprova pagamento
+  - { identidade: igor.santos, papel: aprovador-pagamentos, motivo: Cobertura de férias em 2025 que nunca foi revogada }
+  - { identidade: igor.santos, direito: "erp-financeiro:criar-fornecedor", motivo: Cadastro de fornecedores }
+
+  # Acumulo de privilegio: mudou para o Atendimento e levou o acesso do Financeiro
+  - { identidade: rafael.cunha, direito: "erp-financeiro:criar-fornecedor", motivo: Herdado do tempo no Financeiro }
+  - { identidade: rafael.cunha, direito: "erp-financeiro:lancar-nota", motivo: Herdado do tempo no Financeiro }
+
+  # Privilegio excessivo e dormente
+  - { identidade: otavio.barros, direito: "aws-producao:admin", motivo: Migração de 2025 }
+  - { identidade: mateus.ferreira, direito: "github:admin-org", motivo: Configuração inicial da organização }
+  - { identidade: mateus.ferreira, direito: "aws-producao:admin", motivo: Depuração de incidente em 2025 }
+
+  # Desligado com acesso ainda ativo (falha de desligamento)
+  - { identidade: vitor.hugo, direito: "crm:consultar-cliente", motivo: Acesso de quando era ativo }
+  - { identidade: vitor.hugo, direito: "crm:exportar-base", motivo: Acesso de quando era ativo }
+  - { identidade: vitor.hugo, direito: "github:membro", motivo: Acesso de quando era ativo }

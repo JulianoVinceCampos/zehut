@@ -1,0 +1,18 @@
+# Contas nos sistemas-alvo. O zehut cria sozinho uma conta para cada pessoa que
+# tem algum direito numa aplicacao; este arquivo acrescenta o que nao veio de
+# nenhum processo (contas orfas) e ajusta o ultimo uso de algumas contas para a
+# reconciliacao achar acesso dormente.
+contas_extras:
+  - { aplicacao: erp-financeiro, usuario: svc-integracao-legado, dias_sem_uso: 400, observacao: Conta de serviço sem dono identificado }
+  - { aplicacao: aws-producao, usuario: admin.temp, dias_sem_uso: 210, observacao: Criada durante a migração e esquecida }
+  - { aplicacao: pagamentos, usuario: teste.qa, dias_sem_uso: 95, observacao: Usuário de teste em produção }
+
+ultimo_uso:
+  - { aplicacao: aws-producao, usuario: otavio.barros, dias_sem_uso: 120 }
+  - { aplicacao: github, usuario: mateus.ferreira, dias_sem_uso: 3 }
+  - { aplicacao: aws-producao, usuario: mateus.ferreira, dias_sem_uso: 160 }
+  - { aplicacao: crm, usuario: vitor.hugo, dias_sem_uso: 49 }
+  - { aplicacao: github, usuario: vitor.hugo, dias_sem_uso: 49 }
+
+# Acima disto, a conta e considerada dormente.
+dormencia_dias: 90
