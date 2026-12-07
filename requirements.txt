@@ -3,7 +3,7 @@
 fastapi==0.165.1
 uvicorn==0.55.0
 cedarpy==4.12.2
-cryptography==51.0.0
+cryptography==51.0.1
 PyYAML==6.0.4
 SQLAlchemy==2.1.9
 segno==1.6.6
